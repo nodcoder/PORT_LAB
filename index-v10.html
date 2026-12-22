@@ -1,0 +1,1064 @@
+<!doctype html>
+<!--
+  Port Lab Pro – Vessel & Quay Crane Planning Simulator
+  Copyright (c) 2026 Lê Mạnh Tân. All rights reserved.
+  Unauthorized copying, modification, distribution, or commercial use
+  of this software, via any medium, is strictly prohibited.
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src https://script.google.com https://script.googleusercontent.com; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="author" content="Lê Mạnh Tân">
+<meta name="copyright" content="Copyright (c) 2026 Lê Mạnh Tân. All rights reserved.">
+<title>Port Lab Pro – Mô phỏng kế hoạch tàu & cần cẩu bờ</title>
+<style>
+:root{--bg:#0e0f11;--panel:#16181b;--line:#2a2d31;--tx:#eceef0;--mut:#8a9097;--ac:#2bb5a0;--bad:#e5484d;--ok:#2fa866}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 "Times New Roman",Times,serif}
+h1,h2{font-family:"Times New Roman",Times,serif;font-weight:700;letter-spacing:-.02em;margin:0}
+h1{font-size:clamp(34px,7vw,72px);line-height:1}
+h2{font-size:26px;margin-bottom:6px}
+.mono{font-family:"Times New Roman",Times,serif}
+header,section{max-width:1180px;margin:0 auto;padding:28px 20px}
+header{border-bottom:1px solid var(--line)}
+header p{color:var(--mut);max-width:620px}
+nav{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);z-index:5;display:flex;gap:4px;padding:8px 20px;overflow:auto}
+nav a{color:var(--mut);text-decoration:none;padding:6px 12px;border-radius:4px;white-space:nowrap}
+nav a:hover{color:var(--tx);background:var(--panel)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+button,select{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:7px 12px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--ac)}button.pri{background:var(--ac);color:#04120f;border-color:var(--ac);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:14px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.big{font-family:"Times New Roman",Times,serif;font-weight:700;font-size:34px;line-height:1.1}
+.lbl{color:var(--mut);font-size:12px}
+table{width:100%;border-collapse:collapse}th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}th{color:var(--mut);font-weight:500;font-size:12px}
+.sc{overflow-x:auto}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+.holds{display:flex;gap:4px;min-width:900px}
+.h{flex:1;text-align:center;font-size:11px;border-radius:3px;padding:6px 2px;color:#fff}
+.h b{display:block;font-size:13px}
+.cut{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.cut span{display:flex;gap:4px;align-items:center}
+input[type=range]{flex:1;min-width:160px;accent-color:var(--ac)}
+.meter{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}.meter i{display:block;height:100%;background:var(--ok)}
+.q{margin-top:16px;background:#000;border:1px solid var(--line);padding:16px;border-radius:4px;font-weight:700}
+footer{color:var(--mut);font-size:12px;text-align:center;padding:28px 20px;border-top:1px solid var(--line)}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+input[type=number],input[type=text]{background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:5px 8px;font:inherit;width:96px}
+.fld{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--mut)}.fld input,.fld select{width:130px}
+
+.deck-sep{grid-column:1/-1;height:10px;display:flex;align-items:center;cursor:ns-resize;user-select:none;position:relative;margin:1px 0;z-index:2}
+.deck-sep::before{content:"";display:block;width:100%;height:3px;background:var(--bad);border-radius:2px;transition:height .1s}
+.deck-sep:hover::before,.deck-sep.dragging::before{height:5px;background:#ff6b70}
+.deck-sep span{position:absolute;right:6px;top:-7px;background:var(--bad);color:#fff;font-size:10px;padding:1px 6px;border-radius:3px;pointer-events:none;font-weight:700}
+tr.wq-row{cursor:grab}
+tr.wq-row:active{cursor:grabbing}
+tr.wq-over{outline:2px dashed var(--ac);background:rgba(43,181,160,.15)!important}
+tr.wq-dragging{opacity:.45}
+.undo-bar{display:inline-flex;gap:6px;align-items:center;margin-left:auto}
+.btn-sm{padding:4px 8px;font-size:12px}
+
+.reg-back{position:fixed;inset:0;background:rgba(0,0,0,.78);z-index:100;display:flex;align-items:center;justify-content:center;padding:16px}
+.reg-back.hide{display:none}
+.reg-box{background:var(--panel);border:1px solid var(--line);border-radius:8px;max-width:460px;width:100%;padding:22px;box-shadow:0 16px 48px rgba(0,0,0,.6)}
+.reg-box h3{margin:0 0 6px;font-size:22px;font-family:"Times New Roman",Times,serif;font-weight:700}
+.reg-box .fld{margin-top:10px;width:100%}
+.reg-box .fld input,.reg-box .fld select,.reg-box .fld textarea{width:100%;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit}
+.reg-box textarea{min-height:64px;resize:vertical}
+.reg-note{font-size:12px;color:var(--mut);margin-top:10px;line-height:1.4}
+.reg-acts{display:flex;gap:8px;justify-content:flex-end;margin-top:14px;flex-wrap:wrap}
+.reg-msg{font-size:13px;margin-top:8px}
+
+
+.bay-pair{display:flex;flex-wrap:nowrap;gap:20px;align-items:flex-start;justify-content:flex-start;padding:10px 6px;overflow-x:auto}
+.bay-panel{display:flex;flex-direction:column;align-items:center;flex:0 0 auto}
+.bay-nav{display:inline-flex;align-items:center;gap:4px}
+.bay-nav button{padding:6px 10px;font-weight:700;min-width:34px}
+.bay-nav button:disabled{opacity:.35;cursor:not-allowed}
+.bay-cell.empty-slot:focus-visible{outline:2px solid var(--ac)}
+
+.bay-title{font-size:20px;font-weight:800;letter-spacing:.5px;margin-bottom:6px;color:var(--tx)}
+.bay-grid{display:grid;gap:2px}
+.bay-cell{height:24px;min-width:26px;border-radius:2px;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;position:relative;user-select:none;box-sizing:border-box}
+.bay-cell.empty-slot{border:1px solid #3a3e44;background:rgba(255,255,255,0.02);cursor:pointer;color:#6b7280}
+.bay-cell.empty-slot:hover{border-color:#9ca3af;background:rgba(255,255,255,0.06)}
+.bay-cell.ghost-40{background:repeating-linear-gradient(45deg,#1f2328,#1f2328 3px,#16191d 3px,#16191d 6px);border:1px solid #2d3138;color:#6b7280;font-size:11px;font-weight:600}
+.bay-hatch{grid-column:1 / -1;height:10px;margin:4px 0;background:repeating-linear-gradient(-45deg,#4b5563,#4b5563 2px,#1e2228 2px,#1e2228 6px);border:1px solid #6b7280;cursor:ns-resize;border-radius:1px;position:relative}
+.bay-hatch.dragging{background:repeating-linear-gradient(-45deg,#e08a14,#e08a14 2px,#1e2228 2px,#1e2228 6px);border-color:#e08a14}
+.bay-dg-tri{position:absolute;top:0;right:0;width:0;height:0;border-left:6px solid transparent;border-top:6px solid #c084fc}
+.bay-rf-dia{position:absolute;inset:1px;border:1.5px solid #18b6c9;transform:rotate(45deg) scale(0.72);pointer-events:none}
+
+.bay-cell.sz20{font-weight:400}
+.bay-cell.sz40{box-shadow:inset 0 0 0 2px rgba(255,255,255,.9);font-weight:700}
+.bay-cell.cfl{outline:2px dashed var(--bad);outline-offset:-2px}
+.bay-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin:6px 0 10px}
+#modErr{margin:8px 20px;padding:8px 12px;border:1px solid var(--bad);border-radius:4px;color:var(--bad)}
+</style>
+</head>
+<body>
+<header>
+  <div class="lbl mono">EDITION 01 · VESSEL &amp; QUAY CRANE PLANNING · 2026</div>
+  <h1>PORT LAB PRO</h1>
+  <p>Mô phỏng kế hoạch tàu và cần cẩu bờ (QC) cho đội lập kế hoạch cảng. Chỉnh số cần cẩu, dời ranh giới công việc, chạy lại và đọc báo cáo. Toàn bộ dữ liệu là tàu mẫu hư cấu.</p>
+</header>
+<div id="modErr" role="alert" hidden></div>
+<nav><a href="#baplie">BAPLIE</a><a href="#bay">Bay view</a><a href="#plan">Kế hoạch</a><a href="#wq">Work queue</a><a href="#tp">Thời gian–vị trí</a><a href="#view">Phát lại</a><a href="#rules">Kiểm tra</a><a href="#report">Báo cáo</a><a href="#spec">Thông số</a><a href="#" id="regopen" style="margin-left:auto;color:var(--ac);font-weight:700">✉ Đăng ký / Góp ý</a></nav>
+
+<section id="baplie">
+  <h2>Nhập BAPLIE</h2>
+  <div class="lbl">Chọn file BAPLIE (.edi / .txt, EDIFACT). Chương trình đọc vị trí ô (bay-row-tier), loại, trọng lượng (MEA), cảng xếp POL / dỡ POD, container lạnh (TMP) và hàng nguy hiểm (DGS). Dỡ = container có POD là cảng dỡ đã chọn; xếp = container có POL là cảng xếp đã chọn. File được đọc ngay trong trình duyệt, không tải lên đâu cả.</div>
+  <div class="bar"><input type="file" id="file" accept=".edi,.txt,.baplie"><button id="smp">Tạo BAPLIE mẫu</button>
+    <label class="fld" style="flex-direction:row;align-items:center;gap:6px">MOVINS / SI <input type="file" id="movf" accept=".edi,.txt,.movins" style="width:190px"></label><button id="msmp">Tạo MOVINS mẫu</button>
+    <label>Cảng dỡ (theo POD) <select id="port"></select></label>
+    <label>Cảng xếp (theo POL) <select id="polp"></select></label></div>
+  <div class="lbl" id="bmsg">Chưa nạp file. Đang dùng tàu mẫu ngẫu nhiên bên dưới.</div>
+  <div class="grid" id="binfo" style="margin-top:10px"></div>
+  <div class="sc card" style="margin-top:12px;display:none" id="podw"><table id="pods"></table></div>
+</section>
+<section id="bay">
+  <h2>Bay view: dỡ từ BAPLIE, thêm lệnh xếp</h2>
+  <div class="lbl">Cam: dỡ. Xanh lá: xếp theo BAPLIE (POL). Xám: ở lại tàu. Hiển thị theo cặp khoang tàu (vd: <b>65</b> | <b>63(62)</b>) để phân biệt container 20' và 40' trong cùng khoang. Hình thoi xanh ngọc: container lạnh (RF). Tam giác tím góc trên: hàng nguy hiểm (DG). Dấu <b>+</b>: bị container 40' ở bay chẵn chiếm chỗ. Số <b>1</b>: có container tại slot. ↻: rehandle (container ở lại nhưng nằm trên container phải dỡ trong cùng stack, tính thêm 2 lượt). Số nhỏ ở góc: thứ tự dỡ/xếp trong bay. Ô trống: bấm để thêm / bỏ một lệnh xếp (xanh). Số dỡ và xếp của từng bay được đưa vào kế hoạch cần cẩu và biểu đồ thời gian–vị trí.</div>
+  <div class="bar"><div class="bay-nav">
+      <button id="bprev" type="button" title="Chuyển nhanh sang khoang trước (phím ←)">◀</button>
+      <label>Bay <select id="bsel"></select></label>
+      <button id="bnext" type="button" title="Chuyển nhanh sang khoang sau (phím →)">▶</button>
+    </div>
+    <label>Tô màu <select id="cmode"><option value="act">Dỡ / xếp / ở lại</option><option value="pod">Theo cảng dỡ (POD)</option><option value="crane">Theo cần cẩu</option></select></label>
+    <label>Thêm nhanh <input type="number" id="addn" min="1" value="5" style="width:70px;background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:4px;padding:7px"> container xếp</label>
+    <button id="addb">Thêm vào bay</button><button id="clrl">Xóa mọi lệnh xếp</button><button id="seqa">Đánh số tự động (bay này)</button><button id="seqc">Xóa số thứ tự</button><button id="seqm" title="Bật để click trực tiếp vào từng ô trên Bay View và đánh số 1, 2, 3...">✎ Đánh số tay (nhanh)</button>
+    <button id="deckapply" title="Áp dụng vị trí thanh ngang phân cách On-deck / Below-deck của bay này cho toàn bộ tàu">Áp dụng ranh giới Deck cho toàn tàu</button>
+    <button class="btn-sm" id="deckup" title="Nâng thanh ranh giới On-deck lên 1 tier">▲ Deck</button><button class="btn-sm" id="deckdn" title="Hạ thanh ranh giới On-deck xuống 1 tier">▼ Deck</button><span class="lbl" id="decklbl"></span></div>
+  <div class="bay-legend"><span><b>20</b> container 20' (bay lẻ)</span><span><b>40</b> viền trắng: container 40' (bay chẵn, ghi trong ngoặc)</span><span><b>+</b> ô bị 40' của bay kề chiếm</span><span>viền đỏ nét đứt: trùng ô 20'/40'</span></div>
+  <div class="sc card"><div id="bayg"></div></div>
+  <div class="card" id="cpanel" style="margin-top:12px"><span class="lbl">Bấm một container trên bay view để xem và sửa thông tin.</span></div>
+</section>
+<section id="plan">
+  <h2>Chia cần cẩu</h2>
+  <div class="lbl">Chọn 1–12 cần cẩu. Đổi số cần cẩu sẽ chia lại tự động; sau đó dời ranh giới giữa các cần cẩu bằng nút ◀ ▶.</div>
+  <div class="bar">
+    <label>Số cần cẩu <select id="n"></select></label>
+    <button id="auto">Chia tự động</button>
+    <button id="reset" title="Tạo lại tàu mẫu">Tải tàu mẫu</button>
+    <label>Khoảng cách an toàn tối thiểu <select id="clr"><option value="1">1 hầm</option><option value="2">2 hầm</option></select></label>
+    <label>Chênh trọng lượng twin tối đa (t) <input type="number" id="tol" value="10" min="0"></label>
+    <label>Ghép twin <select id="twm"><option value="w">theo trọng lượng</option><option value="s">theo số thứ tự (seq)</option></select></label>
+    <label>Thứ tự mọi cẩu <select id="seqall"><option value="">—</option></select></label>
+    <button id="bal">Cân bằng tự động</button><button id="clasg">Xóa gán thủ công</button>
+    <button id="savep">Lưu kế hoạch</button><button id="loadp">Mở kế hoạch</button>
+    <button id="saveall" title="Lưu toàn bộ kế hoạch + dữ liệu BAPLIE/MOVINS vào 1 file JSON">Lưu full dự án</button>
+    <button id="undo" title="Hoàn tác (Ctrl+Z)">↶ Undo</button><button id="redo" title="Làm lại (Ctrl+Y)">↷ Redo</button>
+    <input type="file" id="planf" accept=".json" style="display:none">
+  </div>
+  <div class="sc"><div class="holds" id="holds"></div></div>
+  <div class="cut" id="cuts"></div>
+  <div class="grid" style="margin-top:16px" id="sum"></div>
+  <div class="sc card" style="margin-top:12px"><table id="tbl"></table></div>
+  <div class="sc card" style="margin-top:12px"><b>Thông số cần cẩu (sửa trực tiếp)</b><table id="crp"></table><div class="lbl">Chu kỳ = giây mỗi lần nâng. Twin lift ghép 2 container 20' cùng bay có chênh trọng lượng không quá ngưỡng ở trên (tương tự QCWTDF của N4). Trễ bắt đầu dùng để tránh va chạm.</div></div>
+</section>
+
+<section id="wq">
+  <h2>Work queue (hàng đợi công việc)</h2>
+  <div class="lbl">Mỗi cần cẩu có một hàng đợi gồm các job "dỡ bay X" hoặc "xếp bay Y" (hoặc đã tách riêng <b>On-deck / Below-deck</b>). Bạn có thể <b>kéo thả trực tiếp các dòng</b> để đổi thứ tự, dùng ▲ ▼, chuyển job sang cần cẩu khác, tách Deck/Hold, hoặc khóa (🔒) các job quan trọng khi chạy Auto sequence. Job xếp nằm trong ô còn container phải dỡ sẽ bị cảnh báo ⚠ nếu chạy trước khi dỡ xong.</div>
+  <div class="bar"><label>Cần cẩu <select id="wqc"></select></label><button id="wqauto">Auto sequence (theo kiểu đã chọn)</button><button id="wqrev">Đảo thứ tự cẩu này</button><button id="wqreseq">Resequence container (mọi bay)</button></div>
+  <div class="sc card" style="max-height:460px;overflow:auto"><table id="wqt"></table></div>
+</section>
+<section id="split">
+  <h2>Splitsheet và crane letter</h2>
+  <div class="lbl">Theo cách Spinnaker làm: splitsheet liệt kê số lượt dỡ, xếp, rehandle của từng bay và cần cẩu phụ trách; crane letter chia lượt của mỗi cần cẩu theo ca làm việc.</div>
+  <div class="bar"><label>Giờ bắt đầu ca đầu <input type="text" id="shs" value="07:00" style="width:70px"></label><label>Độ dài mỗi ca (giờ) <input type="number" id="shl" value="8" min="1" max="12" style="width:70px"></label></div>
+  <div class="bar"><button id="csv">Xuất CSV kế hoạch</button><span class="lbl">Đổi cần cẩu của từng bay ngay trong cột "Cần cẩu" của splitsheet (giữ nguyên thứ tự Work Queue các bay khác).</span></div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(340px,1fr))">
+    <div class="sc card" style="max-height:420px;overflow:auto"><table id="spl"></table></div>
+    <div class="sc card"><table id="letter"></table></div>
+  </div>
+</section>
+<section id="tp">
+  <h2>Biểu đồ thời gian – vị trí</h2>
+  <div class="lbl">Ngang: hầm tàu (mũi bên trái). Dọc: thời gian trôi qua. Khối kết thúc cuối cùng quyết định giờ hoàn tất của lượt tàu. <b>Kéo thả trực tiếp các khối</b> lên/xuống để đổi thứ tự trong cùng cần cẩu, hoặc kéo sang ngang/thả vào vùng cần cẩu khác để chuyển job.</div>
+  <div class="sc card" style="margin-top:10px"><svg id="tpsvg" width="100%" role="img" aria-label="Biểu đồ thời gian vị trí"></svg></div>
+</section>
+
+<section id="view">
+  <h2>Theo dõi và phát lại</h2>
+  <div class="lbl">Nhìn từ trên xuống: tàu có các hầm, cần cẩu chạy dọc theo ray. Thời gian lấy từ kế hoạch cần cẩu; xe đầu kéo và RTG chưa mô phỏng.</div>
+  <div class="bar">
+    <button id="play" class="pri">▶ Phát</button>
+    <input type="range" id="tm" min="0" value="0" step="1" aria-label="Thời điểm">
+    <span class="mono" id="tlab">00:00</span>
+    <label>Tốc độ <select id="spd"><option>60</option><option selected>300</option><option>600</option><option>1200</option></select>×</label>
+  </div>
+  <div class="sc card" style="margin-bottom:12px"><b>Quay Commander monitor</b> <span class="lbl">(theo thời điểm đang chọn)</span><table id="mon"></table></div>
+  <div class="card"><canvas id="cv" width="1100" height="260" style="width:100%;height:auto;display:block"></canvas></div>
+</section>
+
+<section id="rules">
+  <h2>Kiểm tra khi lập kế hoạch</h2>
+  <div class="grid" id="chk"></div>
+  <div class="card" style="margin-top:12px"><b>Va chạm cần cẩu (clash)</b><div id="clashl" class="lbl"></div></div>
+  <div class="card" style="margin-top:12px"><b>Thứ tự dỡ/xếp và xung đột ô</b><div id="warnl" class="lbl"></div></div>
+  <div class="card" style="margin-top:12px"><b>Cân bằng tàu sau kế hoạch (tham khảo)</b><div id="shipb" class="lbl"></div></div>
+  <p class="lbl">Khoảng cách an toàn được tính từ kế hoạch hiện tại. Trọng tải cột container, container lạnh và hàng nguy hiểm lấy từ dữ liệu tàu mẫu cố định. IMDG chỉ dùng để luyện tập: "cần xác nhận" không có nghĩa là được chấp thuận.</p>
+</section>
+
+<section id="report">
+  <h2>Báo cáo vận hành</h2>
+  <div class="grid" id="kpi"></div>
+  <div class="card sc" style="margin-top:12px"><table id="score"></table></div>
+  <div class="card" style="margin-top:12px"><b>Cần cẩu-giờ</b><div id="hrs" class="lbl" style="margin-top:6px"></div></div>
+  <div class="card" style="margin-top:12px"><b>Diễn biến</b><ul id="what"></ul><b>Có thể tốt hơn?</b><div id="alt"></div></div>
+  <div class="q" id="q"></div>
+  <div class="bar"><button id="print">In / lưu PDF</button></div>
+</section>
+
+<section id="spec">
+  <h2>Thông số</h2>
+  <div class="card sc"><table>
+    <tr><td>Mục đích</td><td>Đào tạo lập kế hoạch và thử kịch bản. Không phải hệ thống điều hành cảng (TOS).</td></tr>
+    <tr><td>Cần cẩu</td><td>1–12 QC · chia tự động · mở nắp hầm · khoảng cách an toàn</td></tr>
+    <tr><td>Kiểm tra</td><td>Khoảng cách an toàn · trọng tải cột · IMDG (luyện tập) · ổ cắm container lạnh · di chuyển bất khả thi</td></tr>
+    <tr><td>Phát lại</td><td>60× đến 1200× · tạm dừng · nhảy đến phút bất kỳ</td></tr>
+    <tr><td>Chạy trên</td><td>Trình duyệt web, không cần cài đặt</td></tr>
+  </table></div>
+</section>
+
+<div class="reg-back hide" id="regmodal" role="dialog" aria-modal="true" aria-labelledby="regtitle">
+  <div class="reg-box">
+    <h3 id="regtitle">Đăng ký sử dụng &amp; Góp ý</h3>
+    <div class="lbl">Port Lab Pro hoàn toàn miễn phí. Để lại email để nhận thông báo cập nhật phiên bản mới và trao đổi góp ý khi cần.</div>
+    <form id="regform">
+      <label class="fld">Email (*) <input type="email" id="reg_email" maxlength="120" required placeholder="you@company.com"></label>
+      <label class="fld">Họ và tên <input type="text" id="reg_name" placeholder="Nguyễn Văn A"></label>
+      <label class="fld">Vai trò / Đơn vị <input type="text" id="reg_role" placeholder="VD: Vessel Planner, Sinh viên, Cảng..."></label>
+      <label class="fld">Phần mềm đang dùng
+        <select id="reg_sw">
+          <option value="">— Chọn —</option>
+          <option>Navis N4 / XPS</option>
+          <option>Spinnaker</option>
+          <option>TOS khác</option>
+          <option>Học tập / Nghiên cứu</option>
+        </select>
+      </label>
+      <label class="fld">Mục đích sử dụng <input type="text" id="reg_purpose" placeholder="VD: Đào tạo, mô phỏng thử kịch bản..."></label>
+      <label class="fld">Góp ý / Phản hồi <textarea id="reg_fb" placeholder="Tính năng bạn muốn thêm hoặc lỗi gặp phải (không bắt buộc)"></textarea></label>
+      <div class="reg-note">🔒 <b>Cam kết bảo mật:</b> File BAPLIE / MOVINS được xử lý hoàn toàn trên trình duyệt của bạn, không tải lên máy chủ. Email chỉ dùng để cập nhật và xin góp ý.</div>
+      <div class="reg-msg" id="regmsg"></div>
+      <div class="reg-acts">
+        <button type="button" id="regskip">Bỏ qua / Dùng thử trước</button>
+        <button type="submit" class="pri" id="regsub">Gửi đăng ký</button>
+      </div>
+    </form>
+  </div>
+</div>
+<footer>© 2026 <b>Lê Mạnh Tân</b> · All Rights Reserved · Port Lab Pro · bản phỏng theo tài liệu "Port Lab Pro Edition 01" · dữ liệu tàu mẫu là hư cấu</footer>
+
+<script>
+const esc=v=>String(v==null?'':v).replace(/[&<>"'`]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;','`':'&#96;'}[c]));
+const clean=(v,n=40)=>String(v==null?'':v).replace(/[^A-Za-z0-9 _.\-\/]/g,'').slice(0,n);
+const I=(v,lo,hi,d)=>{v=Math.trunc(+v);return Number.isFinite(v)?Math.min(hi,Math.max(lo,v)):d};
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function showErr(name,e){console.error('['+name+']',e);const el=document.getElementById('modErr');if(el){el.hidden=false;el.textContent='Module "'+name+'" gặp lỗi: '+(e&&e.message||e)+'. Các module khác vẫn chạy.'}}
+function safe(name,fn){try{return fn()}catch(e){showErr(name,e)}}
+const MODS=[];function register(name,fn){MODS.push({name,fn})}
+window.addEventListener('error',e=>showErr('global',e.error||e.message));
+window.addEventListener('unhandledrejection',e=>showErr('async',e.reason));
+
+const COL=['#3b6cf0','#1fa855','#e08a14','#9b51e0','#e5484d','#18b6c9','#d6459b','#8a9f1c','#6b7280','#c2410c','#0f766e','#7c3aed'];
+let H=18,HATCH=720;const CYC=119,GANTRY=150; // giây
+const $=id=>document.getElementById(id);
+let S={n:4,cuts:[],D:[],L:[],cont:null,info:null,loads:{},port:'',bsel:1,wqLock:{},depDetail:{},seqMode:false,seqNext:1,deckCut:80,deckByBay:{}},R=null,tNow=0,timer=null,HIST=[],HPOS=-1;
+
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function split(total,w){const s=w.reduce((a,b)=>a+b,0),r=w.map(x=>Math.round(x/s*total));r[r.length-1]+=total-r.reduce((a,b)=>a+b,0);return r}
+function loadSample(){const r=rng(26);const wd=[...Array(H)].map((_,i)=>.4+r()*(i>=11&&i<=14?.2:1)),wl=[...Array(H)].map(()=>.3+r());
+  S.D=split(1025,wd);S.L=split(780,wl);S.n=4;S.cuts=autoCuts(4);S.q40=S.D.map((d,h)=>Math.round((d+S.L[h])*.45));S.w20=S.D.map((d,h)=>Array.from({length:d+S.L[h]-S.q40[h]},(_,i)=>8000+((i*7919+h*104729)%16000)));}
+
+function getDeckCut(u){return S.deckByBay&&S.deckByBay[u]!==undefined?+S.deckByBay[u]:(+S.deckCut||80)}
+function isDeckTier(t,u){return (+t)>=getDeckCut(u)}
+function snap(){
+  const st=JSON.stringify({n:S.n,cuts:S.cuts,cr:S.cr,asg:S.asg,wq:S.wq,wqLock:S.wqLock,deckCut:S.deckCut,deckByBay:S.deckByBay,loads:S.loads,seqs:S.cont?S.cont.map(c=>c.seq||0):null});
+  if(HIST[HPOS]===st)return;
+  HIST=HIST.slice(0,HPOS+1);HIST.push(st);
+  if(HIST.length>35)HIST.shift();
+  HPOS=HIST.length-1;
+  updUndo();
+}
+function updUndo(){
+  const u=$('undo'),r=$('redo');
+  if(u)u.disabled=HPOS<=0;
+  if(r)r.disabled=HPOS>=HIST.length-1;
+}
+function restoreSnap(idx){
+  if(idx<0||idx>=HIST.length)return;
+  HPOS=idx;const p=JSON.parse(HIST[idx]);
+  S.n=p.n;S.cuts=p.cuts;S.cr=p.cr||[];S.asg=p.asg||{};S.wq=p.wq||null;S.wqLock=p.wqLock||{};
+  S.deckCut=p.deckCut||80;S.deckByBay=p.deckByBay||{};S.loads=p.loads||{};
+  if(S.cont&&p.seqs)S.cont.forEach((c,i)=>{if(p.seqs[i]!==undefined)c.seq=p.seqs[i]});
+  $('n').value=S.n;
+  if(S.cont)data();
+  draw();renderBaplie();updUndo();
+}
+
+const mv=h=>S.D[h]+S.L[h]+2*((S.RH||[])[h]||0);
+function autoCuts(n){const tot=S.D.reduce((a,b)=>a+b,0)+S.L.reduce((a,b)=>a+b,0),c=[];let acc=0,k=1;
+  for(let h=0;h<H&&k<n;h++){acc+=mv(h);if(acc>=tot*k/n){c.push(h+1);k++}}
+  while(c.length<n-1)c.push(Math.min(H,(c[c.length-1]||0)+1));return c}
+function ranges(n,cuts){const b=[0,...cuts,H];return[...Array(n)].map((_,i)=>[b[i],Math.max(b[i],b[i+1])])}
+
+function twins(w,tol){w=[...w].sort((a,b)=>a-b);let p=0;for(let i=0;i<w.length-1;){if(w[i+1]-w[i]<=tol*1000){p++;i+=2}else i++}return p}
+const SEQ=[['fa','Mũi→đuôi (dỡ+xếp cùng lúc)'],['af','Đuôi→mũi (dỡ+xếp cùng lúc)'],['dl_fa','Dỡ hết trước, mũi→đuôi'],['dl_af','Dỡ hết trước, đuôi→mũi'],['dfa_laf','Dỡ mũi→đuôi, xếp đuôi→mũi'],['daf_lfa','Dỡ đuôi→mũi, xếp mũi→đuôi']];
+function visits(hs,mode){const fw=hs,af=[...hs].reverse(),M=(L,k)=>L.map(h=>({h,k}));
+ return mode==='af'?M(af,'DL'):mode==='dl_fa'?[...M(fw,'D'),...M(fw,'L')]:mode==='dl_af'?[...M(af,'D'),...M(af,'L')]:mode==='daf_lfa'?[...M(af,'D'),...M(fw,'L')]:mode==='dfa_laf'?[...M(fw,'D'),...M(af,'L')]:M(fw,'DL')}
+const jobMoves=(k,h)=>{
+  if(k==='D')return S.D[h]+2*((S.RH||[])[h]||0);
+  if(k==='L')return S.L[h];
+  if(k==='D_DK')return (S.DDK||[])[h]||0;
+  if(k==='D_HD')return ((S.DHD||[])[h]||0)+2*((S.RH||[])[h]||0);
+  if(k==='L_DK')return (S.LDK||[])[h]||0;
+  if(k==='L_HD')return (S.LHD||[])[h]||0;
+  return mv(h);
+};
+const jobLbl=k=>k==='D'?'Dỡ':k==='L'?'Xếp':k==='D_DK'?'Dỡ (On-deck)':k==='D_HD'?'Dỡ (Below-deck)':k==='L_DK'?'Xếp (On-deck)':k==='L_HD'?'Xếp (Below-deck)':k;
+const isDisK=k=>k==='D'||k==='D_DK'||k==='D_HD';
+function twinsH(h,frac,P){if(P.mode!=='twin')return 0;const base=S.twm==='s'?Math.floor(((S.s20||[])[h]||0)/2):twins(S.w20[h]||[],S.tol);return Math.round(base*frac)}
+function sim(n,cuts,clr,fast){
+  const rg=ranges(n,cuts),own=Array(H).fill(0),blocks=[],cr=[];let W=null;
+  rg.forEach(([a,b],c)=>{for(let h=a;h<b;h++)own[h]=c});
+  for(let h=0;h<H;h++)if(S.asg[h]!==undefined&&S.asg[h]<n)own[h]=S.asg[h];
+  if(S.wq){W=[...Array(n)].map(()=>[]);const seen=new Set();
+    S.wq.slice(0,n).forEach((q,c)=>q.forEach(key=>{if(!seen.has(key)){seen.add(key);W[c].push(key)}}));
+    for(let h=0;h<H;h++)for(const k of['D','L']){const key=k+':'+h;if(!seen.has(key)&&jobMoves(k,h)>0)W[own[h]].push(key)}
+    W.forEach((q,c)=>q.forEach(key=>{own[+key.split(':')[1]]=c}))}
+  for(let c=0;c<n;c++){const P=crp(c);let vs;
+    if(W)vs=W[c].map(key=>{const[k,h]=key.split(':');return{h:+h,k}}).filter(v=>v.h<H);
+    else{const hs=[];for(let h=0;h<H;h++)if(own[h]===c&&mv(h))hs.push(h);vs=visits(hs,P.seq)}
+    let t=P.delay*60,work=0,hatch=0,gan=0,moves=0,lifts=0,tw=0,prev=-1,down=!(P.dlen>0);
+    for(const v of vs){const h=v.h,mh=mv(h),m=jobMoves(v.k,h);if(!m)continue;
+      if(!down&&t>=P.dstart*60){t+=P.dlen*60;down=true}
+      const same=prev===h,hh=same?0:HATCH;
+      if(prev>=0&&!same){const g=GANTRY*Math.min(4,Math.abs(h-prev));gan+=g;t+=g}prev=h;
+      const pr=twinsH(h,m/mh,P),lf=m-pr,t0=t;hatch+=hh;t+=hh/2;const w=lf*P.cyc;work+=w;t+=w;t+=hh/2;moves+=m;lifts+=lf;tw+=pr;
+      blocks.push({c,h,t0,t1:t,m,lf,tw:pr,k:v.k,d:isDisK(v.k)?jobMoves(v.k,h):0,l:(!isDisK(v.k)&&v.k!=='DL')?jobMoves(v.k,h):(v.k==='DL'?S.L[h]:0),hs:hh/2,ws:w})}
+    cr.push({c,moves,lifts,tw,work,hatch,gan,fin:moves?t:0,wait:0})}
+  if(!W)W=cr.map((_,c)=>blocks.filter(b=>b.c===c).flatMap(b=>(b.k==='DL'?['D','L']:[b.k]).filter(k=>jobMoves(k,b.h)>0).map(k=>k+':'+b.h)));
+  const fin=Math.max(...cr.map(x=>x.fin),1),clash=[],open={},warn=[];
+  if(!fast){for(let t=0;t<fin;t+=120){const pos=cr.map((_,c)=>{const b=blocks.find(k=>k.c===c&&t>=k.t0&&t<k.t1);return b?b.h:null});
+    for(let c=0;c<n-1;c++){const k=c;if(pos[c]!==null&&pos[c+1]!==null&&pos[c+1]-pos[c]<clr){
+      if(open[k]&&open[k].t1>=t-120){open[k].t1=t+120;open[k].ha=Math.min(open[k].ha,pos[c],pos[c+1]);open[k].hb=Math.max(open[k].hb,pos[c],pos[c+1])}
+      else{open[k]={c,t0:t,t1:t+120,ha:Math.min(pos[c],pos[c+1]),hb:Math.max(pos[c],pos[c+1])};clash.push(open[k])}}}}
+    (S.dep||[]).forEach((d,h)=>{if(!d)return;const D=blocks.filter(b=>b.h===h&&b.k==='D'),L=blocks.filter(b=>b.h===h&&b.k==='L');
+      if(D.length&&L.length&&Math.min(...L.map(b=>b.t0))<Math.max(...D.map(b=>b.t1)))warn.push(h)})}
+  return{n,cuts,rg,own,W,blocks,cr,fin,viol:clash.length,clash,warn,moves:cr.reduce((a,x)=>a+x.moves,0)}}
+
+const hm=s=>{s=Math.round(s/60);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+const hmin=s=>{s=Math.round(s/60);return Math.floor(s/60)+' h '+String(s%60).padStart(2,'0')+' min'}
+
+function score(r){const tot=r.moves,idle=r.cr.reduce((a,x)=>a+(r.fin-x.fin),0);
+  const ideal=(tot*CYC+H*HATCH)/r.n,ref=ideal*.82;
+  const bal=Math.min(...r.cr.map(x=>x.fin))/r.fin;
+  const comp=30,time=30*Math.min(1,ref/r.fin),balS=10*bal,wait=10,saf=Math.max(0,20-5*r.viol);
+  return{items:[['Hoàn thành',comp,30,`${tot} / ${TOT()} lượt`],['Thời gian',time,30,`tham chiếu ${hm(ref)}, thực tế ${hm(r.fin)}`],['Cân bằng cần cẩu',balS,10,`kết thúc sớm nhất / muộn nhất ${Math.round(bal*100)}%`],['Chờ',wait,10,'tổng thời gian chờ 0 h 00 min'],['An toàn và quy tắc',saf,20,`${r.viol} vi phạm khoảng cách (−5 mỗi lần)`]],total:comp+time+balS+wait+saf,idle,bal}}
+
+let SC=null;
+function draw(){
+  try{R=sim(S.n,S.cuts,+$('clr').value);SC=score(R)}catch(e){showErr('sim',e);return}
+  for(const m of MODS)safe(m.name,()=>m.fn(R,SC));
+}
+register('holds',(R,sc)=>{  $('holds').style.minWidth=H*46+'px';$('holds').innerHTML=[...Array(H)].map((_,h)=>{const c=R.own[h];
+    return `<div class="h" style="background:${c<0?'#333':COL[c]}"><b>${bl(h)}</b>D${S.D[h]} L${S.L[h]}<br>QC${c+1}</div>`}).join('');
+  $('cuts').innerHTML=S.cuts.map((c,i)=>`<span class="card" style="padding:6px 10px"><span class="dot" style="background:${COL[i]}"></span>QC${i+1} | QC${i+2}
+   <button data-i="${i}" data-d="-1" aria-label="Dời ranh giới sang trái">◀</button><b class="mono">${c}</b><button data-i="${i}" data-d="1" aria-label="Dời ranh giới sang phải">▶</button></span>`).join('');
+});
+register('summary',(R,sc)=>{  const prod=R.moves/(R.fin/3600);
+  $('sum').innerHTML=[[hm(R.fin),'Thời gian vận hành'],[R.moves,`Tổng lượt (D ${DS()} / L ${LS()})`],[prod.toFixed(1),'Năng suất gộp (lượt/giờ)'],[Math.round(sc.bal*100)+'%','Cân bằng cần cẩu']].map(([a,b])=>`<div class="card"><div class="big">${a}</div><div class="lbl">${b}</div></div>`).join('');
+  $('tbl').innerHTML=`<tr><th>Cần cẩu</th><th>Lượt</th><th>Single / Twin lift</th><th>Làm việc</th><th>Nắp hầm</th><th>Di chuyển</th><th>Rảnh</th><th>Kết thúc</th></tr>`+
+   R.cr.map(x=>`<tr><td><span class="dot" style="background:${COL[x.c]}"></span>QC${x.c+1}</td><td>${x.moves}</td><td>${x.lifts-x.tw} / ${x.tw}</td><td>${hmin(x.work)}</td><td>${hmin(x.hatch)}</td><td>${hmin(x.gan)}</td><td>${hmin(R.fin-x.fin)}</td><td><b>${hm(x.fin)}</b></td></tr>`).join('');
+  $('crp').innerHTML='<tr><th>Cần cẩu</th><th>Chu kỳ (giây/lift)</th><th>Kiểu nâng</th><th>Trễ bắt đầu (phút)</th><th>Thứ tự làm việc</th><th>Dừng máy từ phút</th><th>Dừng (phút)</th></tr>'+R.cr.map(x=>{const P=crp(x.c);return `<tr><td><span class="dot" style="background:${COL[x.c]}"></span>QC${x.c+1}</td><td><input type="number" min="30" max="400" data-c="${x.c}" data-k="cyc" value="${P.cyc}"></td><td><select data-c="${x.c}" data-k="mode"><option value="single">Single lift</option><option value="twin" ${P.mode==='twin'?'selected':''}>Twin lift (2×20')</option></select></td><td><input type="number" min="0" data-c="${x.c}" data-k="delay" value="${P.delay}"></td><td><select data-c="${x.c}" data-k="seq">${SEQ.map(([v,l])=>`<option value="${v}" ${P.seq===v?'selected':''}>${l}</option>`).join('')}</select></td><td><input type="number" min="0" data-c="${x.c}" data-k="dstart" value="${P.dstart}"></td><td><input type="number" min="0" data-c="${x.c}" data-k="dlen" value="${P.dlen}"></td></tr>`}).join('');
+});
+register('timeline',(R,sc)=>{drawTP();
+  $('tm').max=Math.ceil(R.fin);if(tNow>R.fin)tNow=R.fin;
+  frame();
+});
+register('checks',(R,sc)=>{  const ck=[[R.viol,'Va chạm / vi phạm khoảng cách an toàn'],[0,'Vượt trọng tải cột'],[(S.conf||[]).length,'Ô xếp bị container ở lại chiếm'],[R.warn.length,'Xếp trước khi dỡ xong (cùng bay)'],[0,'Di chuyển bất khả thi'],[TOT()-R.moves,'Lượt chưa làm'],[0,'Vi phạm IMDG (luyện tập)']];
+  $('chk').innerHTML=ck.map(([v,l])=>`<div class="card"><b class="big ${v?'bad':'ok'}">${v?'✗':'✓'} ${v}</b><div class="lbl">${l}</div></div>`).join('')+
+   `<div class="card"><b class="big" style="color:#e08a14">${S.cont?S.cont.filter(c=>c.dg).length:45}</b><div class="lbl">Hàng nguy hiểm: cần xác nhận (không được coi là đã duyệt)</div></div>`;
+});
+register('report',(R,sc)=>{report(sc)});
+register('splitsheet',()=>splitsheet());
+register('wq',()=>wqRender());
+register('extras',()=>extras());
+window.PortLab={register,safe,get state(){return S},get result(){return R},redraw:draw};
+
+function drawTP(){
+  const W=1000,Hh=520,pl=40,pt=22,cw=(W-pl-10)/H,ph=(Hh-pt-10),T=Math.max(R.fin,3600*2);
+  let s=`<svg id="tpsvg" viewBox="0 0 ${W} ${Hh}" width="100%" style="min-width:760px;user-select:none;touch-action:none">`;
+  for(let h=0;h<H;h++)s+=`<text x="${pl+h*cw+cw/2}" y="14" fill="#8a9097" font-size="${cw<26?7:10}" text-anchor="middle">${bl(h)}</text><line x1="${pl+h*cw}" x2="${pl+h*cw}" y1="${pt}" y2="${Hh-10}" stroke="#2a2d31"/>`;
+  for(let t=0;t<=T;t+=3600){const y=pt+t/T*ph;s+=`<text x="2" y="${y+3}" fill="#8a9097" font-size="10">${t/3600}h</text><line x1="${pl}" x2="${W-10}" y1="${y}" y2="${y}" stroke="#2a2d31"/>`}
+  R.blocks.forEach((b,bi)=>{const x=pl+b.h*cw+2,y=pt+b.t0/T*ph,hh=Math.max(10,(b.t1-b.t0)/T*ph),hs=Math.min(hh/2,b.hs/T*ph);
+    s+=`<g class="tpb" data-bi="${bi}" data-c="${b.c}" data-h="${b.h}" data-k="${b.k}" style="cursor:grab"><title>Kéo để đổi thứ tự / cần cẩu · QC${b.c+1} · bay ${bl(b.h)} · ${b.k} (D${b.d} L${b.l})</title><rect x="${x}" y="${y}" width="${cw-4}" height="${hh}" fill="${COL[b.c]}" opacity=".88" rx="2"/><rect x="${x}" y="${y}" width="${cw-4}" height="${hs}" fill="#fff" opacity=".18" style="pointer-events:none"/><rect x="${x}" y="${y+hh-hs}" width="${cw-4}" height="${hs}" fill="#fff" opacity=".18" style="pointer-events:none"/>${cw>18?`<text x="${x+3}" y="${y+11}" fill="#fff" font-size="9" style="pointer-events:none">QC${b.c+1}${b.k==='DL'?'':' '+b.k}</text>`:''}${cw>34?`<text x="${x+3}" y="${y+21}" fill="#fff" font-size="8" style="pointer-events:none">D${b.d}/L${b.l}</text>`:''}</g>`});
+  R.clash.forEach(k=>{s+=`<rect x="${pl+k.ha*cw}" y="${pt+k.t0/T*ph}" width="${(k.hb-k.ha+1)*cw}" height="${Math.max(3,(k.t1-k.t0)/T*ph)}" fill="#e5484d" opacity=".6" style="pointer-events:none"><title>Va chạm QC${k.c+1}–QC${k.c+2} ${hm(k.t0)}–${hm(k.t1)}</title></rect>`});
+  const yf=pt+R.fin/T*ph;s+=`<line x1="${pl}" x2="${W-10}" y1="${yf}" y2="${yf}" stroke="#e5484d" stroke-dasharray="4 3" style="pointer-events:none"/><text x="${W-12}" y="${yf-4}" fill="#e5484d" font-size="10" text-anchor="end" style="pointer-events:none">Kết thúc ${hm(R.fin)}</text>`;
+  const yn=pt+tNow/T*ph;s+=`<line x1="${pl}" x2="${W-10}" y1="${yn}" y2="${yn}" stroke="#fff" style="pointer-events:none"/></svg>`;
+  $('tpsvg').outerHTML=s;
+  const svg=$('tpsvg');
+  let drag=null;
+  svg.onpointerdown=e=>{
+    const g=e.target.closest('.tpb');
+    if(!g)return;
+    e.preventDefault();
+    const r=svg.getBoundingClientRect();
+    const sx=(e.clientX-r.left)/r.width*W, sy=(e.clientY-r.top)/r.height*Hh;
+    drag={g,c:+g.dataset.c,h:+g.dataset.h,k:g.dataset.k,sx,sy,moved:false};
+    g.style.cursor='grabbing';
+    g.setAttribute('opacity','0.75');
+    svg.setPointerCapture(e.pointerId);
+  };
+  svg.onpointermove=e=>{
+    if(!drag)return;
+    const r=svg.getBoundingClientRect();
+    const cx=(e.clientX-r.left)/r.width*W, cy=(e.clientY-r.top)/r.height*Hh;
+    const dx=cx-drag.sx, dy=cy-drag.sy;
+    if(Math.abs(dx)>4||Math.abs(dy)>4)drag.moved=true;
+    drag.g.setAttribute('transform',`translate(${dx},${dy})`);
+  };
+  svg.onpointerup=e=>{
+    if(!drag)return;
+    const d=drag; drag=null;
+    d.g.removeAttribute('transform');
+    d.g.removeAttribute('opacity');
+    d.g.style.cursor='grab';
+    if(!d.moved){
+      const r=svg.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*Hh;
+      tNow=Math.max(0,Math.min(R.fin,(y-pt)/ph*T));frame();drawTP();
+      return;
+    }
+    const r=svg.getBoundingClientRect();
+    const tx=(e.clientX-r.left)/r.width*W, ty=(e.clientY-r.top)/r.height*Hh;
+    const targetTime=Math.max(0,(ty-pt)/ph*T);
+    const targetBay=Math.max(0,Math.min(H-1,Math.floor((tx-pl)/cw)));
+    const targetCrane=R.own[targetBay]!==undefined?R.own[targetBay]:d.c;
+    wqE();
+    const keys=d.k==='DL'?['D:'+d.h,'L:'+d.h]:[d.k+':'+d.h];
+    // Lấy các job của khối đang kéo ra khỏi queue cũ
+    const pulled=[];
+    keys.forEach(key=>{
+      const q=S.wq[d.c];
+      if(!q)return;
+      const idx=q.indexOf(key);
+      if(idx>=0&&!S.wqLock[key]){pulled.push(key);q.splice(idx,1);}
+    });
+    if(!pulled.length){drawTP();return;}
+    // Tính vị trí chèn mới theo targetTime trên cần cẩu đích
+    const destC=targetCrane;
+    const destQ=S.wq[destC];
+    const destBlocks=R.blocks.filter(b=>b.c===destC);
+    let insIdx=destQ.length;
+    for(let i=0;i<destQ.length;i++){
+      const [dk,dh]=destQ[i].split(':');
+      const db=destBlocks.find(b=>b.h===+dh&&(b.k===dk||b.k==='DL'));
+      if(db&&targetTime<(db.t0+db.t1)/2){insIdx=i;break;}
+    }
+    destQ.splice(insIdx,0,...pulled);
+    draw();
+  };
+  svg.onclick=e=>{
+    if(e.target.closest('.tpb'))return;
+    const r=svg.getBoundingClientRect(),y=(e.clientY-r.top)/r.height*Hh;
+    tNow=Math.max(0,Math.min(R.fin,(y-pt)/ph*T));frame();drawTP();
+  };
+}
+function frame(){
+  $('tm').value=tNow;$('tlab').textContent=hm(tNow);
+  const cv=$('cv'),g=cv.getContext('2d'),W=cv.width,Hh=cv.height;g.clearRect(0,0,W,Hh);
+  g.fillStyle='#143a52';g.fillRect(0,0,W,110);g.fillStyle='#4b5563';g.fillRect(0,110,W,16);g.fillStyle='#2b2f34';g.fillRect(0,126,W,Hh-126);
+  const x0=50,cw=(W-100)/H;
+  g.fillStyle='#1c2430';g.beginPath();g.roundRect(x0-20,22,W-60,70,[8,30,30,8]);g.fill();
+  const done=new Array(H).fill(0);
+  R.blocks.forEach(b=>{if(tNow>=b.t1)done[b.h]=1;else if(tNow>b.t0){const f=Math.max(0,Math.min(1,(tNow-b.t0-b.hs)/b.ws));done[b.h]=f}});
+  for(let h=0;h<H;h++){const x=x0+h*cw+2;g.fillStyle='#394150';g.fillRect(x,30,cw-4,54);
+    const c=R.own[h];g.fillStyle=COL[Math.max(0,c)];g.globalAlpha=.9;g.fillRect(x,30+54*done[h],cw-4,54*(1-done[h]));g.globalAlpha=1;
+    g.fillStyle='#fff';g.font='10px "Times New Roman",serif';g.textAlign='center';g.fillText(bl(h),x+cw/2-2,100)}
+  R.cr.forEach(x=>{const b=R.blocks.find(k=>k.c===x.c&&tNow>=k.t0&&tNow<k.t1),
+    last=[...R.blocks].reverse().find(k=>k.c===x.c&&tNow>=k.t1),cur=b||last||R.blocks.find(k=>k.c===x.c);if(!cur)return;
+    const px=x0+cur.h*cw+cw/2-2;g.fillStyle=COL[x.c];g.fillRect(px-14,106,28,44);g.fillRect(px-3,20,6,90);
+    g.fillStyle='#fff';g.font='bold 11px "Times New Roman",serif';g.fillText('QC'+(x.c+1),px,142);
+    if(!b){g.fillStyle='#8a9097';g.font='10px "Times New Roman",serif';g.fillText('rảnh',px,158)}});
+  g.fillStyle='#8a9097';g.font='12px "Times New Roman",serif';g.textAlign='left';g.fillText('Mũi tàu ◀',x0,Hh-14);g.textAlign='right';g.fillText('▶ Đuôi tàu',W-20,Hh-14);
+  monitor();}
+function report(sc){$('clashl').innerHTML=R.clash.length?R.clash.map(k=>`<div class="bad">QC${k.c+1} và QC${k.c+2}: ${hm(k.t0)} → ${hm(k.t1)}, bay ${bl(k.ha)}–${bl(k.hb)}. Gợi ý: tăng khoảng cách ranh giới hoặc đặt trễ bắt đầu cho QC${k.c+2}.</div>`).join(''):'<span class="ok">Không có va chạm với khoảng cách an toàn đang chọn.</span>';
+  $('kpi').innerHTML=[[hm(R.fin),'Thời gian vận hành'],[R.moves+' / '+TOT(),`Lượt (${DS()} dỡ · ${LS()} xếp)`],[(R.moves/(R.fin/3600)).toFixed(1),'Năng suất gộp (lượt/giờ)'],[hmin(sc.idle),'Thời gian mất (rảnh)'],[sc.total.toFixed(0)+' / 100','Điểm lập kế hoạch']].map(([a,b])=>`<div class="card"><div class="big">${a}</div><div class="lbl">${b}</div></div>`).join('');
+  $('score').innerHTML='<tr><th>Thành phần</th><th>Điểm</th><th>Tối đa</th><th style="text-align:left">Căn cứ</th></tr>'+sc.items.map(i=>`<tr><td>${i[0]}</td><td>${i[1].toFixed(1)}</td><td>${i[2]}</td><td style="text-align:left">${i[3]}</td></tr>`).join('')+'<tr><td colspan="4" class="lbl">IMDG là kết luận riêng, không tính vào điểm. Điểm thưởng yêu cầu dời hàng chưa có trong bản này.</td></tr>';
+  const tw=R.cr.reduce((a,x)=>a+x.work,0),th=R.cr.reduce((a,x)=>a+x.hatch,0),tg=R.cr.reduce((a,x)=>a+x.gan,0),all=R.fin*R.n;
+  $('hrs').innerHTML=`Làm hàng ${hmin(tw)} (${Math.round(tw/all*100)}%) · Nắp hầm ${hmin(th)} (${Math.round(th/all*100)}%) · Di chuyển ${hmin(tg)} (${Math.round(tg/all*100)}%) · Rảnh ${hmin(sc.idle)} (${Math.round(sc.idle/all*100)}%)`;
+  const last=R.cr.reduce((a,x)=>x.fin>a.fin?x:a),first=R.cr.reduce((a,x)=>x.fin<a.fin?x:a);
+  $('what').innerHTML=`<li>Hoàn tất lúc ${hm(R.fin)} với ${R.moves} lượt. QC${last.c+1} quyết định giờ kết thúc (${last.moves} lượt).</li>`+R.cr.filter(x=>x!==last).map(x=>`<li>QC${x.c+1} xong lúc ${hm(x.fin)}, rảnh ${hmin(R.fin-x.fin)} đến khi tàu rời.</li>`).join('');
+  // phương án thay thế
+  const alts=[];const plus=S.n<12?sim(S.n+1,autoCuts2(S.n+1),+$('clr').value):null;
+  if(plus&&plus.fin<R.fin)alts.push({d:R.fin-plus.fin,t:`Thêm cần cẩu số ${S.n+1} (quyết định về nguồn lực, cân nhắc chi phí). Giờ mới ${hm(plus.fin)}`,n:S.n+1,c:autoCuts2(S.n+1)});
+  const au=autoCuts(S.n),ra=sim(S.n,au,+$('clr').value);
+  if(R.fin-ra.fin>180)alts.push({d:R.fin-ra.fin,t:`Chia tự động theo số lượt. Giờ mới ${hm(ra.fin)}`,n:S.n,c:au});
+  $('alt').innerHTML=alts.length?alts.map((a,i)=>`<div class="card" style="margin-top:8px;display:flex;gap:10px;justify-content:space-between;align-items:center"><span><b class="ok">−${hmin(a.d)}</b> ${a.t}</span><button data-a="${i}">Áp dụng</button></div>`).join(''):'<div class="lbl">Các phương án thử (chia tự động, thêm cần cẩu) không rút ngắn kế hoạch hiện tại quá 3 phút.</div>';
+  $('alt')._alts=alts;
+  $('q').textContent=`QC${first.c+1} xong lúc ${hm(first.fin)}. QC${last.c+1} làm đến ${hm(R.fin)}. Phần việc nào của QC${last.c+1} bạn sẽ chuyển sang QC${first.c+1}, với khoảng cách an toàn giữa hai cần cẩu?`}
+function autoCuts2(n){return autoCuts(n)}
+
+// sự kiện
+$('n').innerHTML=[...Array(12)].map((_,i)=>`<option>${i+1}</option>`).join('');
+$('n').onchange=e=>{S.n=+e.target.value;S.cuts=autoCuts(S.n);S.asg={};S.wq=null;draw()};
+$('auto').onclick=()=>{S.cuts=autoCuts(S.n);S.asg={};S.wq=null;draw()};
+$('reset').onclick=()=>{S.cont=null;S.info=null;S.loads={};S.wqLock={};H=18;HATCH=720;loadSample();$('n').value=S.n;tNow=0;draw();safe('baplie',renderBaplie)};
+$('clr').onchange=draw;
+$('cuts').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,d=+b.dataset.d;
+  const lo=i?S.cuts[i-1]:0,hi=i<S.cuts.length-1?S.cuts[i+1]:H;const v=S.cuts[i]+d;if(v>=lo&&v<=hi){S.cuts[i]=v;draw()}};
+$('alt').onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=$('alt')._alts[+b.dataset.a];S.n=a.n;S.cuts=a.c;S.wq=null;S.asg={};$('n').value=S.n;draw()};
+$('tm').oninput=e=>{tNow=+e.target.value;frame();drawTP()};
+$('play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('play').textContent='▶ Phát';return}
+  if(tNow>=R.fin)tNow=0;$('play').textContent='❚❚ Dừng';
+  timer=setInterval(()=>{tNow=Math.min(R.fin,tNow+(+$('spd').value)/20);frame();if(tNow%5<1)drawTP();
+    if(tNow>=R.fin){clearInterval(timer);timer=null;$('play').textContent='▶ Phát';drawTP()}},50)};
+$('print').onclick=()=>window.print();
+
+const TOT=()=>DS()+LS()+2*(S.RH||[]).reduce((a,b)=>a+b,0),DS=()=>S.D.reduce((a,b)=>a+b,0),LS=()=>S.L.reduce((a,b)=>a+b,0),bl=h=>String(2*h+1).padStart(2,'0'),oddOf=b=>b%2?b:(b%4===2?b+1:b-1),unit=b=>(oddOf(b)+1)/2,bp=h=>{const o=2*h+1,p=n=>String(n).padStart(2,'0');return p(o)+(o%4===3?'('+p(o-1)+')':'')},shU=c=>c.bay%2?0:(c.bay%4===2?c.bay/2:c.bay/2+1),teu=c=>/^[21BC]/.test(c.type)?1:2;
+S.cmode='act';S.polp='';
+function parseBaplie(txt){
+ const segs=String(txt).replace(/\r?\n/g,'').split(/(?<!\?)'/).map(x=>x.trim()).filter(Boolean),info={vessel:'',voyage:'',port:'',next:'',etd:'',dup:0,bad:0},cs=[],seen=new Set();let c=null;
+ for(const x of segs){const p=x.split(/(?<!\?)\+/),t=p[0],loc=(p[2]||'').split(':')[0];
+  if(t==='TDT'){info.voyage=clean(p[2])||info.voyage;const v=(p[8]||'').split(':');info.vessel=clean(v[3]||v[0])||info.vessel}
+  else if(t==='LOC'&&p[1]==='147'){c=null;const n=loc.length>=7?3:2,bay=loc.slice(0,n),row=loc.slice(n,n+2),tier=loc.slice(n+2,n+4);
+   if(!/^\d{6,7}$/.test(loc)||+bay<1){info.bad++;continue}
+   const key=bay+'|'+row+'|'+tier;if(seen.has(key))info.dup++;seen.add(key);
+   c={bay:+bay,row,tier,pol:'',pod:'',type:'',id:'',wt:0,wp:0,dg:0,rf:0};cs.push(c)}
+  else if(!c&&t==='LOC'&&p[1]==='5')info.port=clean(loc,10);
+  else if(!c&&t==='LOC'&&p[1]==='61')info.next=clean(loc,10);
+  else if(!c&&t==='DTM'&&/^133:/.test(p[1]||'')){const m=p[1].match(/^133:(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)/);if(m)info.etd=`20${m[1]}-${m[2]}-${m[3]} ${m[4]}:${m[5]}`}
+  else if(c&&t==='EQD'){c.id=clean(p[2],20);c.type=clean((p[3]||'').split(':')[0],6)}
+  else if(c&&t==='MEA'){const m=x.match(/KGM:(\d+(?:\.\d+)?)/);if(m){const q=p[1]==='VGM'?3:p[1]==='WT'?2:1;if(q>=c.wp&&+m[1]<1e6){c.wt=+m[1];c.wp=q}}}
+  else if(c&&t==='LOC'&&p[1]==='9')c.pol=clean(loc,10);
+  else if(c&&t==='LOC'&&p[1]==='11')c.pod=clean(loc,10);
+  else if(c&&t==='DGS')c.dg=1;
+  else if(c&&t==='TMP')c.rf=1}
+ cs.forEach(k=>{if(k.type[1]==='R')k.rf=1});
+ return{info,cs}}
+function sampleBaplie(){const r=rng(7),pods=['VNSGN','SGSIN','CNSHA','JPTYO'],L=["TDT+20+026W+1++MSC+++9999999:103::MV SAMPLE'","LOC+5+VNSGN"];let k=0;
+ const rows=['00','01','02','03','04','05','06'],tiers=['02','04','06','08','82','84','86'];
+ for(let b=1;b<=35;b++)for(const rw of rows)for(const t of tiers){if(b%2===0&&r()>.18)continue;if(r()>.55)continue;
+  const ty=b%2?'22G1':(r()<.1?'45R1':'42G1'),rf=r()<.05?'22R1':ty,pod=pods[Math.floor(r()**1.6*4)];
+  L.push(`LOC+147+${String(b).padStart(3,'0')}${rw}${t}::5`,`MEA+VGM++KGM:${Math.round(8000+r()*16000)}`,`LOC+9+${r()<.4?'VNSGN':'SGSIN'}:139:6`,`LOC+11+${pod}:139:6`,`EQD+CN+MSKU${String(1000000+k++)}+${rf}:102:5++5+5`,...(r()<.04?['DGS+IMD+3']:[]))}
+ return L.join("'\n")+"'"}
+function applyBaplie(res){if(!res.cs.length){$('bmsg').textContent='Không đọc được container nào. Cần các đoạn LOC+147 (BAPLIE).';return}
+ S.asg={};S.wq=null;S.wqLock={};S.cont=res.cs;S.cont.forEach((c,i)=>c.i=i);S.sel=-1;S.info=res.info;S.loads={};H=0;S.cont.forEach(c=>{H=Math.max(H,unit(c.bay))});HATCH=Math.round(720*Math.min(1,18/H));
+ const po={},pl={};S.cont.forEach(c=>{po[c.pod]=(po[c.pod]||0)+1;pl[c.pol]=(pl[c.pol]||0)+1});
+ const top=o=>Object.keys(o).sort((a,b)=>o[b]-o[a]);
+ $('port').innerHTML='<option value="">— không dỡ —</option>'+top(po).map(p=>`<option value="${esc(p)}">${esc(p)} (${po[p]})</option>`).join('');
+ $('polp').innerHTML='<option value="">— không xếp từ file —</option>'+top(pl).map(p=>`<option value="${esc(p)}">${esc(p)} (${pl[p]})</option>`).join('');
+ S.port=po[S.info.port]?S.info.port:'';S.polp=pl[S.info.port]?S.info.port:'';$('port').value=S.port;$('polp').value=S.polp;S.bsel=1;
+ data();S.n=Math.max(1,Math.min(12,Math.ceil(TOT()/360)));$('n').value=S.n;
+ $('bmsg').textContent=`Đã đọc ${S.cont.length} container, ${H} cụm bay${S.info.dup?`, ${S.info.dup} ô trùng`:''}${S.info.bad?`, bỏ ${S.info.bad} bản ghi sai định dạng`:''}. Mặc định: xếp theo POL = cảng rời tàu (${S.info.port||'?'}). Đổi cảng dỡ/xếp để thử kịch bản khác.`;recalc()}
+function act(c){if(c.act)return c.act;if(c.mv)return'L';return S.port&&c.pod===S.port?'D':S.polp&&c.pol===S.polp?'L':'S'}
+function data(){S.D=Array(H).fill(0);S.L=Array(H).fill(0);S.DDK=Array(H).fill(0);S.DHD=Array(H).fill(0);S.LDK=Array(H).fill(0);S.LHD=Array(H).fill(0);S.q40=Array(H).fill(0);S.s20=Array(H).fill(0);S.w20=Array.from({length:H},()=>[]);
+ S.cont.forEach(c=>{const a=act(c),u=unit(c.bay)-1,dk=isDeckTier(c.tier,u+1);if(a==='D'){S.D[u]++;if(dk)S.DDK[u]++;else S.DHD[u]++}else if(a==='L'){S.L[u]++;if(dk)S.LDK[u]++;else S.LHD[u]++}else return;if(teu(c)===2)S.q40[u]++;else{S.w20[u].push(c.wt);if(c.seq>0)S.s20[u]++}});
+ Object.values(S.loads).forEach(u=>{if(u>=1&&u<=H){S.L[u-1]++;S.w20[u-1].push(15000)}});
+ S.RH=Array(H).fill(0);const st={};S.cont.forEach(c=>{c.rh=0;if(c.mv)return;(c.bay%2?[c.bay]:[c.bay-1,c.bay+1]).forEach(b=>{const k=b+'|'+c.row;(st[k]||(st[k]=[])).push(c)})});
+ const rhS=new Set();Object.values(st).forEach(L=>{L.sort((a,b)=>a.tier-b.tier);const lo=L.findIndex(c=>act(c)==='D');if(lo<0)return;L.forEach((c,i)=>{if(i>lo&&act(c)==='S')rhS.add(c)})});
+ rhS.forEach(c=>{c.rh=1;S.RH[unit(c.bay)-1]++});
+ S.dep=Array(H).fill(false);S.depDetail={};S.conf=[];
+ const occ={};S.cont.forEach(c=>{if(!c.mv)occ[c.bay+'|'+c.row+'|'+c.tier]=c});
+ S.cont.forEach(c=>{
+   if(!c.mv||act(c)!=='L')return;
+   const k=c.bay+'|'+c.row+'|'+c.tier, o=occ[k];
+   if(o){
+     if(act(o)==='D'){
+       const u=unit(c.bay)-1;
+       S.dep[u]=true;
+       (S.depDetail[u]||(S.depDetail[u]=[])).push(`R${c.row}-T${c.tier}`);
+     } else S.conf.push(c);
+   }
+ });}
+function recalc(keep){if(S.cont){data();if(!keep)S.cuts=autoCuts(S.n)}draw();renderBaplie()}
+function renderBaplie(){const bs=$('bsel');
+ if(!S.cont){$('binfo').innerHTML='';$('podw').style.display='none';bs.innerHTML='';$('bayg').innerHTML='<div class="lbl">Nạp BAPLIE (hoặc tạo BAPLIE mẫu) để xem bay view.</div>';return}
+ const c=S.cont.filter(x=>!x.mv),w=c.reduce((a,x)=>a+x.wt,0)/1000,nd=c.filter(x=>act(x)==='D').length,nl=S.cont.filter(x=>act(x)==='L').length;
+ $('binfo').innerHTML=[[S.info.vessel||'(không rõ)','Tàu'],[S.info.voyage||'-','Chuyến'],[S.info.port||'-','Cảng rời tàu'],[S.info.etd||'-','Giờ rời (ETD)'],[c.length,'Container trên tàu'],[c.filter(x=>teu(x)===1).length+' / '+c.filter(x=>teu(x)===2).length,"20' / 40' trở lên"],[c.reduce((a,x)=>a+teu(x),0),'TEU'],[c.filter(x=>x.rf).length,'Container lạnh'],[c.filter(x=>x.dg).length,'Hàng nguy hiểm'],[w.toFixed(0)+' t','Tổng trọng lượng'],[nd,'Lượt dỡ'],[c.filter(x=>x.rh).length,'Rehandle (tính thêm 2 lượt mỗi cái)'],[nl+Object.keys(S.loads).length,`Lượt xếp (${nl} từ file + ${Object.keys(S.loads).length} thêm)`]].map(([a,b])=>`<div class="card"><div class="big" style="font-size:22px">${esc(a)}</div><div class="lbl">${b}</div></div>`).join('');
+ const g={};c.forEach(x=>{(g[x.pol]||(g[x.pol]={a:0,b:0})).a++;(g[x.pod]||(g[x.pod]={a:0,b:0})).b++});
+ $('podw').style.display='block';$('pods').innerHTML='<tr><th>Cảng</th><th>Xếp lên tàu (POL)</th><th>Dỡ xuống (POD)</th><th>Đang chọn</th></tr>'+Object.entries(g).sort((x,y)=>y[1].a+y[1].b-x[1].a-x[1].b).map(([p,o])=>`<tr><td>${esc(p)}</td><td>${o.a}</td><td>${o.b}</td><td>${p===S.port?'<b style="color:#e08a14">Dỡ</b> ':''}${p===S.polp?'<b class="ok">Xếp</b>':''}</td></tr>`).join('');
+ bs.innerHTML=[...Array(H)].map((_,i)=>`<option value="${i+1}" ${S.bsel==i+1?'selected':''}>${bp(i)}  D${S.D[i]} L${S.L[i]}</option>`).join('');
+ bayGrid()}
+const rk=r=>(+r%2===0?-1:1)*(+r);
+function gridDims(){return{rows:[...new Set(S.cont.map(c=>c.row))].sort((a,b)=>rk(a)-rk(b)),tiers:[...new Set(S.cont.map(c=>c.tier))].sort((a,b)=>b-a)}}
+function renderSingleBayPanel(u, displayBay, evenBay, label, rows, tiers, pods, isAftOfPair){
+  const m={}, mm={}, ghost40=new Set(), cfl=new Set();
+  const ub=(displayBay+1)/2; evenBay=(displayBay%4===3)?displayBay-1:null;
+  S.cont.forEach(c=>{
+    const cb=+c.bay, key=c.row+'|'+c.tier;
+    if(cb===displayBay||(evenBay!==null&&cb===evenBay)){
+      const T=c.mv?mm:m;
+      if(T[key]&&T[key].bay!==c.bay)cfl.add(key);
+      if(!T[key]||cb===displayBay)T[key]=c;
+    } else if(displayBay%4===1&&cb===displayBay+1){ghost40.add(key)}
+  });
+
+  const colTpl = `34px repeat(${rows.length},minmax(26px,1fr))`;
+  let h = `<div class="bay-panel"><div class="bay-title mono">${label}</div>`;
+  h += `<div class="bay-grid" data-panel-u="${u}" style="grid-template-columns:${colTpl};min-width:${rows.length*28+38}px">`;
+  // Top row headers
+  h += `<span></span>` + rows.map(r=>`<span class="lbl mono" style="text-align:center;font-size:10px">${r}</span>`).join('');
+
+  const cut = getDeckCut(u);
+  tiers.forEach((t,i)=>{
+    h += `<span class="lbl mono" style="font-size:10px;display:flex;align-items:center;justify-content:flex-end;padding-right:4px">${t}</span>`;
+    rows.forEach(r=>{
+      const k = r+'|'+t;
+      const c = m[k] || mm[k];
+      const lk = `${displayBay}|${k}`;
+      const ld = S.loads[lk];
+      const hasGhost = !c && !ld && ghost40.has(k);
+      const a = c && act(c), dis = a==='D', lod = a==='L';
+
+      let bg = '';
+      if(c){
+        bg = S.cmode==='crane' ? COL[(R.own[u-1]||0)%COL.length]
+           : S.cmode==='pod' ? COL[pods.indexOf(c.pod)%COL.length]
+           : dis ? '#e08a14' : lod ? '#1fa855' : '#6b7280';
+      } else if(ld){
+        bg = '#1fa855';
+      }
+
+      if(c || ld){
+        const selSty = (c && S.sel===c.i) ? 'box-shadow:0 0 0 2px #fff;z-index:2;' : '';
+        const mvSty = (m[k] && mm[k]) ? 'border-bottom:4px solid #1fa855;' : '';
+        const rfMark = (c && c.rf) ? '<span class="bay-rf-dia"></span>' : '';
+        const dgMark = (c && c.dg) ? '<span class="bay-dg-tri"></span>' : '';
+        const txt = c ? (c.lock?'🔒':c.rh?'↻':(teu(c)===2?'40':'20')) : 'L';
+        const seqSpan = (c && c.seq) ? `<span style="position:absolute;top:0;left:2px;font-size:8px;opacity:.9">${c.seq}</span>` : '';
+        const ttl = c ? `${esc(c.id)} | ${esc(c.type)} | Bay ${String(c.bay).padStart(3,'0')} | ${esc(c.pol)}→${esc(c.pod)} | ${(c.wt/1000).toFixed(1)}t${c.rf?' | REEFER':''}${c.dg?' | DG':''}` : `Lệnh xếp Bay ${String(displayBay).padStart(3,'0')} ${k}`;
+        h += `<div class="bay-cell ${c?(teu(c)===2?'sz40':'sz20'):''} ${cfl.has(k)?'cfl':''}" ${c?`data-i="${c.i}"`:`data-k="${lk}" data-u="${ub}"`} title="${ttl}" style="background:${bg};color:#111827;${mvSty}${selSty}cursor:pointer">${seqSpan}${txt}${dgMark}${rfMark}</div>`;
+      } else if(hasGhost){
+        h += `<div class="bay-cell ghost-40" title="Bị container 40' ở bay ${String(displayBay+1).padStart(3,'0')} chiếm chỗ">+</div>`;
+      } else {
+        h += `<div class="bay-cell empty-slot" data-k="${lk}" data-u="${ub}" title="Bấm để thêm lệnh xếp vào Bay ${String(displayBay).padStart(3,'0')} ${k}"></div>`;
+      }
+    });
+    // Hatch cover separator between On-deck and Below-deck
+    if(i < tiers.length-1 && +t >= cut && +tiers[i+1] < cut){
+      h += `<div class="bay-hatch deck-sep" data-tier="${t}" title="Kéo lên/xuống để chỉnh ranh giới On-deck / Below-deck (Tier ≥ ${cut})"></div>`;
+    }
+  });
+  // Bottom row headers
+  h += `<span></span>` + rows.map(r=>`<span class="lbl mono" style="text-align:center;font-size:10px">${r}</span>`).join('');
+  h += `</div></div>`;
+  return h;
+}
+
+function bayGrid(){
+  const u = +S.bsel;
+  const {rows, tiers} = gridDims();
+  const pods = [...new Set(S.cont.map(c=>c.pod))].sort();
+
+  // Paired hold view matching standard ship stowage plan:
+  // Right panel: current odd bay + its even 40' bay, e.g. 63(62)
+  // Left panel: next odd bay (aft of the pair), e.g. 65 (with '+' markers where even bay 64 occupies)
+  const foreOdd = 2*u - 1, aftOdd = 2*u + 1;
+  const lbl = b => String(b).padStart(2,'0') + (b%4===3 ? `(${String(b-1).padStart(2,'0')})` : '');
+  const lblFore = lbl(foreOdd), lblAft = lbl(aftOdd);
+  let html = '<div class="bay-pair">';
+  html += renderSingleBayPanel(u, aftOdd, null, lblAft, rows, tiers, pods, true);
+  if (foreOdd >= 1) {
+    html += renderSingleBayPanel(u, foreOdd, null, lblFore, rows, tiers, pods, false);
+  }
+  html += '</div>';
+  const bpBtn = $('bprev'), bnBtn = $('bnext');
+  if (bpBtn) bpBtn.disabled = (u <= 1);
+  if (bnBtn) bnBtn.disabled = (u >= H);
+
+  $('bayg').innerHTML = html;
+  const dl = $('decklbl');
+  if(dl) dl.textContent = `Ranh giới khoang ${lblAft} | ${lblFore}: Tier ≥ ${getDeckCut(u)} là On-deck (kéo thanh sọc để đổi)`;
+  bindDeckDrag(u, tiers);
+}
+function bindDeckDrag(u,tiers){
+  const seps=$('bayg').querySelectorAll('.deck-sep');
+  if(!seps.length)return;
+  seps.forEach(sep=>{
+    sep.style.touchAction='none';
+    sep.onpointerdown=e=>{
+      e.preventDefault();e.stopPropagation();
+      const panels=[...$('bayg').querySelectorAll('.bay-grid')];
+      const panelIdx=Math.max(0,panels.indexOf(sep.closest('.bay-grid')));
+      const getTierEls=()=>{
+        const grid=$('bayg').querySelectorAll('.bay-grid')[panelIdx]||$('bayg').querySelector('.bay-grid');
+        if(!grid)return[];
+        return [...grid.children].filter(el=>el.tagName==='SPAN'&&/^\d+$/.test(el.textContent.trim())&&el.style.textAlign!=='center');
+      };
+      const markDragging=on=>$('bayg').querySelectorAll('.deck-sep').forEach(el=>el.classList.toggle('dragging',on));
+      markDragging(true);
+      const onMove=ev=>{
+        const tierEls=getTierEls();
+        if(tierEls.length<2)return;
+        let bestGap=Infinity,chosenCut=getDeckCut(u);
+        for(let i=0;i<tierEls.length-1;i++){
+          const r1=tierEls[i].getBoundingClientRect(),r2=tierEls[i+1].getBoundingClientRect();
+          const mid=(r1.bottom+r2.top)/2;
+          const dist=Math.abs(ev.clientY-mid);
+          if(dist<bestGap){bestGap=dist;chosenCut=+tiers[i];}
+        }
+        if(chosenCut!==getDeckCut(u)){
+          S.deckByBay[u]=chosenCut;
+          data();bayGrid();
+          $('bayg').querySelectorAll('.deck-sep').forEach(el=>el.classList.add('dragging'));
+        }
+      };
+      const onUp=()=>{
+        markDragging(false);
+        window.removeEventListener('pointermove',onMove);
+        window.removeEventListener('pointerup',onUp);
+        draw();snap();
+      };
+      window.addEventListener('pointermove',onMove);
+      window.addEventListener('pointerup',onUp);
+    };
+  });
+}
+let LOADSEQ=0;const MAXEDI=60e6,MAXJSON=20e6,msg=t=>{$('bmsg').textContent=t};
+function readFile(f,max,enc,ok){const id=++LOADSEQ;if(f.size>max){msg(`File quá lớn (giới hạn ${max/1e6} MB).`);return}
+ const rd=new FileReader();rd.onerror=()=>msg('Không đọc được file.');
+ rd.onload=()=>{if(id!==LOADSEQ)return;setTimeout(()=>{try{ok(rd.result)}catch(e){showErr('file',e);msg('Lỗi xử lý file: '+(e&&e.message||e))}},20)};
+ enc?rd.readAsText(f,enc):rd.readAsText(f)}
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;msg('Đang đọc…');readFile(f,MAXEDI,'latin1',t=>applyBaplie(parseBaplie(t)))};
+$('smp').onclick=()=>applyBaplie(parseBaplie(sampleBaplie()));
+$('port').onchange=e=>{S.port=e.target.value;S.loads={};recalc()};
+$('polp').onchange=e=>{S.polp=e.target.value;S.loads={};recalc()};
+$('cmode').onchange=e=>{S.cmode=e.target.value;bayGrid()};
+$('bsel').onchange=e=>{S.bsel=+e.target.value;bayGrid()};
+$('bprev').onclick=()=>{if(!S.cont)return;if(S.bsel>1){S.bsel--;$('bsel').value=S.bsel;bayGrid()}};
+$('bnext').onclick=()=>{if(!S.cont)return;if(S.bsel<H){S.bsel++;$('bsel').value=S.bsel;bayGrid()}};
+window.addEventListener('keydown',e=>{
+  if(!S.cont||e.target.matches('input,select,textarea'))return;
+  if(e.key==='ArrowLeft'&&S.bsel>1){S.bsel--;$('bsel').value=S.bsel;bayGrid();}
+  else if(e.key==='ArrowRight'&&S.bsel<H){S.bsel++;$('bsel').value=S.bsel;bayGrid();}
+});
+
+$('bayg').onclick=e=>{
+  const ci=e.target.closest('[data-i]');
+  if(ci){
+    const c = S.cont[+ci.dataset.i];
+    if(S.seqMode){
+      if(c.lock) return;
+      c.seq = c.seq === S.seqNext - 1 ? 0 : S.seqNext++;
+      if(c.seq === 0) S.seqNext--;
+      $('seqm').textContent = `✎ Đang đánh số (tiếp: ${S.seqNext})`;
+      bayGrid();
+      return;
+    }
+    S.sel=+ci.dataset.i;bayGrid();cpanel();return;
+  }
+  const d=e.target.closest('[data-k]');if(!d)return;const k=d.dataset.k;if(S.loads[k])delete S.loads[k];else S.loads[k]=+d.dataset.u;recalc(true)};
+$('clrl').onclick=()=>{S.loads={};recalc(true)};
+$('addb').onclick=()=>{if(!S.cont)return;const u=+S.bsel,b=2*u-1,{rows,tiers}=gridDims(),used=new Set();
+ S.cont.forEach(c=>{if(unit(c.bay)===u)used.add(c.row+'|'+c.tier);if(c.bay%2===0&&shU(c)===u)used.add(c.row+'|'+c.tier)});
+ let n=+$('addn').value||0;const cells=[];[...tiers].reverse().forEach(t=>[...rows].sort((a,c)=>Math.abs(a)-Math.abs(c)).forEach(r=>cells.push(r+'|'+t)));
+ for(const k of cells){if(n<=0)break;if(used.has(k)||S.loads[`${b}|${k}`])continue;S.loads[`${b}|${k}`]=u;n--}recalc(true)};
+
+const crp=c=>S.cr[c]||(S.cr[c]={cyc:CYC,mode:'single',delay:0,seq:'fa',dstart:0,dlen:0});S.cr=[];S.asg={};S.wq=null;S.twm='w';S.s20=[];S.tol=10;S.sel=-1;
+$('crp').onchange=e=>{const t=e.target;if(!t.dataset.k)return;const P=crp(+t.dataset.c);if(t.dataset.k==='seq')S.wq=null;P[t.dataset.k]=(t.dataset.k==='mode'||t.dataset.k==='seq')?t.value:Math.max(t.dataset.k==='cyc'?30:0,+t.value||0);draw()};
+$('tol').onchange=e=>{S.tol=Math.max(0,+e.target.value||0);draw()};
+function cpanel(){const c=S.cont&&S.cont[S.sel];if(!c){$('cpanel').innerHTML='<span class="lbl">Bấm một container trên bay view để xem và sửa thông tin.</span>';return}
+ const d=c.lock?'disabled':'',a=act(c),F=(l,h)=>`<label class="fld">${l}${h}</label>`;
+ $('cpanel').innerHTML=`<b>${esc(c.id)||'(không số)'}</b> <span class="lbl mono">bay ${String(c.bay).padStart(3,'0')} · hàng ${c.row} · tầng ${c.tier} · ${teu(c)===1?"20'":"40'+"} · ${c.mv?'<b class="ok">[MOVINS]</b> ':''}hiện tại: ${a==='D'?'<b style="color:#e08a14">DỠ</b>':a==='L'?'<b class="ok">XẾP</b>':'ở lại tàu'}</span>
+ <div class="bar" style="align-items:flex-end">`+
+ F('Loại ISO',`<input type="text" id="cf_type" value="${esc(c.type)}" ${d}>`)+F('POL',`<input type="text" id="cf_pol" value="${esc(c.pol)}" ${d}>`)+F('POD',`<input type="text" id="cf_pod" value="${esc(c.pod)}" ${d}>`)+
+ F('Trọng lượng (kg)',`<input type="number" id="cf_wt" value="${c.wt}" ${d}>`)+
+ F('Thứ tự (seq)',`<input type="number" id="cf_seq" value="${c.seq||0}" min="0" ${d}>`)+F('Hành động',`<select id="cf_act" ${d}><option value="">Theo cảng đã chọn</option><option value="D" ${c.act==='D'?'selected':''}>Dỡ</option><option value="L" ${c.act==='L'?'selected':''}>Xếp</option><option value="S" ${c.act==='S'?'selected':''}>Ở lại tàu</option></select>`)+
+ `<label><input type="checkbox" id="cf_rf" ${c.rf?'checked':''} ${d}> Lạnh</label><label><input type="checkbox" id="cf_dg" ${c.dg?'checked':''} ${d}> Nguy hiểm</label><label><input type="checkbox" id="cf_lock" ${c.lock?'checked':''}> Khoá (Planning Lock)</label>
+ ${S.cont.some(x=>x!==c&&!!x.mv!==!!c.mv&&x.bay===c.bay&&x.row===c.row&&x.tier===c.tier)?`<button data-a="other">Xem container ${c.mv?'đang trên tàu':'sẽ xếp (MOVINS)'} ở ô này</button>`:''}<button class="pri" data-a="save">Lưu</button><button data-a="close">Đóng</button></div>`}
+$('cpanel').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a==='close'){S.sel=-1;bayGrid();cpanel();return}
+ const c=S.cont[S.sel],g=id=>$(id);if(b.dataset.a==='other'){const o=S.cont.find(x=>x!==c&&!!x.mv!==!!c.mv&&x.bay===c.bay&&x.row===c.row&&x.tier===c.tier);if(o){S.sel=o.i;bayGrid();cpanel()}return}c.lock=g('cf_lock').checked;if(!g('cf_type').disabled){c.type=g('cf_type').value.trim().toUpperCase();c.pol=g('cf_pol').value.trim().toUpperCase();c.pod=g('cf_pod').value.trim().toUpperCase();c.wt=+g('cf_wt').value||0;c.act=g('cf_act').value;c.seq=+g('cf_seq').value||0;c.ed=1;c.rf=g('cf_rf').checked?1:0;c.dg=g('cf_dg').checked?1:0}
+ recalc(true);cpanel()};
+
+function splitsheet(){
+ const t0=(S.shStart||'07:00').split(':'),base=((+t0[0]||0)*60+(+t0[1]||0))*60,len=(S.shLen||8)*3600,nsh=Math.max(1,Math.ceil(R.fin/len));
+ let h='<tr><th>Bay</th><th>Dỡ</th><th>Xếp</th><th>Rehandle</th><th>Tổng</th><th>Cần cẩu</th></tr>';
+ for(let u=0;u<H;u++){const m=mv(u);if(!m)continue;const c=R.own[u];
+  h+=`<tr><td>${bp(u)}</td><td>${S.D[u]}</td><td>${S.L[u]}</td><td>${(S.RH||[])[u]||0}</td><td>${m}</td><td><select data-u="${u}" style="border-left:4px solid ${COL[c]}">${R.cr.map((_,i)=>`<option value="${i}" ${i===c?'selected':''}>QC${i+1}</option>`).join('')}</select>${S.asg[u]!==undefined?' ✎':''}</td></tr>`}
+ $('spl').innerHTML=h;
+ const M=R.cr.map(()=>Array(nsh).fill(0));
+ R.blocks.forEach(b=>{const d=b.t1-b.t0||1;for(let k=0;k<nsh;k++){const a=Math.max(b.t0,k*len),e=Math.min(b.t1,(k+1)*len);if(e>a)M[b.c][k]+=b.m*(e-a)/d}});
+ let l='<tr><th>Cần cẩu</th>'+[...Array(nsh)].map((_,k)=>`<th>Ca ${k+1}<br>${hm((base+k*len)%86400)}</th>`).join('')+'<th>Tổng</th><th>Lượt/giờ</th></tr>';
+ R.cr.forEach(x=>{const wk=(x.fin-crp(x.c).delay*60)/3600;l+=`<tr><td><span class="dot" style="background:${COL[x.c]}"></span>QC${x.c+1}</td>`+M[x.c].map(v=>`<td>${Math.round(v)}</td>`).join('')+`<td><b>${x.moves}</b></td><td>${wk>0?(x.moves/wk).toFixed(1):'-'}</td></tr>`});
+ $('letter').innerHTML=l}
+$('shs').onchange=e=>{S.shStart=e.target.value;draw()};$('shl').onchange=e=>{S.shLen=Math.max(1,+e.target.value||8);draw()};
+$('seqa').onclick=()=>{if(!S.cont)return;const u=+S.bsel;['D','L'].forEach(a=>{const L=S.cont.filter(c=>unit(c.bay)===u&&act(c)===a);
+ L.sort((x,y)=>(a==='D'?y.tier-x.tier:x.tier-y.tier)||rk(x.row)-rk(y.row));L.forEach((c,i)=>{c.seq=i+1})});bayGrid()};
+$('seqc').onclick=()=>{if(!S.cont)return;S.cont.forEach(c=>{if(unit(c.bay)===+S.bsel)c.seq=0});bayGrid()};
+
+
+$('deckup').onclick=()=>{
+  if(!S.cont)return;
+  const u=+S.bsel,{tiers}=gridDims(),cur=getDeckCut(u);
+  // tiers sorted descending (e.g. [88, 86, 84, 82, 08, 06, 04, 02])
+  // Moving hatch UP means moving cut to a higher tier (smaller index)
+  const curIdx=tiers.findIndex(t=>+t===cur);
+  const belowIdx=tiers.findIndex(t=>+t<cur);
+  let targetIdx=curIdx>=0 ? curIdx-1 : (belowIdx>=2 ? belowIdx-2 : -1);
+  if(targetIdx>=0){S.deckByBay[u]=+tiers[targetIdx];data();bayGrid();draw();snap();}
+};
+$('deckdn').onclick=()=>{
+  if(!S.cont)return;
+  const u=+S.bsel,{tiers}=gridDims(),cur=getDeckCut(u);
+  // Moving hatch DOWN means moving cut to a lower tier (larger index)
+  const curIdx=tiers.findIndex(t=>+t===cur);
+  const belowIdx=tiers.findIndex(t=>+t<cur);
+  let targetIdx=curIdx>=0 ? curIdx+1 : (belowIdx>=0 ? belowIdx : -1);
+  if(targetIdx>=0&&targetIdx<tiers.length){S.deckByBay[u]=+tiers[targetIdx];data();bayGrid();draw();snap();}
+};
+
+$('deckapply').onclick=()=>{
+  const u=+S.bsel,cut=getDeckCut(u);
+  S.deckCut=cut;S.deckByBay={};
+  if(S.cont){data();draw();renderBaplie();snap();}
+  alert(`Đã áp dụng ranh giới On-deck (Tier ≥ ${cut}) cho toàn bộ tàu.`);
+};
+
+$('seqm').onclick=()=>{
+  S.seqMode=!S.seqMode;
+  $('seqm').classList.toggle('pri',S.seqMode);
+  if(S.seqMode&&S.cont){
+    const u=+S.bsel;
+    const maxS=Math.max(0,...S.cont.filter(c=>unit(c.bay)===u).map(c=>c.seq||0));
+    S.seqNext=maxS+1;
+  }
+  $('seqm').textContent=S.seqMode?`✎ Đang đánh số (tiếp: ${S.seqNext})`:'✎ Đánh số tay (nhanh)';
+};
+
+function dl(n,t,m){const u=URL.createObjectURL(new Blob([t],{type:m})),a=document.createElement('a');a.href=u;a.download=n;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500)}
+function monitor(){let h='<tr><th>Cần cẩu</th><th>Trạng thái</th><th>Bay</th><th>Đã làm</th><th>Còn lại</th><th>%</th><th>Lượt/giờ</th></tr>';
+ R.cr.forEach(x=>{const B=R.blocks.filter(b=>b.c===x.c);let done=0,st='Chờ bắt đầu',bay='-';
+  B.forEach(b=>{if(tNow>=b.t1)done+=b.m;else if(tNow>b.t0){done+=b.m*Math.max(0,Math.min(1,(tNow-b.t0-b.hs)/b.ws));bay=bl(b.h);st=tNow<b.t0+b.hs?'Mở nắp hầm':tNow>b.t1-b.hs?'Đóng nắp hầm':'Làm hàng'}});
+  if(st==='Chờ bắt đầu'){const last=B.filter(b=>tNow>=b.t1).pop();if(x.moves&&tNow>=x.fin)st='Hoàn tất';else if(last){st='Di chuyển / chờ';bay=bl(last.h)}}
+  const pc=x.moves?done/x.moves*100:100;
+  h+=`<tr><td><span class="dot" style="background:${COL[x.c]}"></span>QC${x.c+1}</td><td>${st}</td><td>${bay}</td><td>${Math.round(done)}</td><td>${Math.round(x.moves-done)}</td><td>${pc.toFixed(0)}%</td><td>${tNow>0?(done/(tNow/3600)).toFixed(1):'-'}</td></tr>`});
+ $('mon').innerHTML=h}
+function balance(){const clr=+$('clr').value;let best=sim(S.n,S.cuts,clr,true),cuts=[...S.cuts],imp=true,it=0;
+ while(imp&&it++<150){imp=false;for(let i=0;i<cuts.length;i++)for(const d of[-1,1]){const t=[...cuts];t[i]+=d;const lo=i?t[i-1]:0,hi=i<t.length-1?t[i+1]:H;if(t[i]<lo||t[i]>hi)continue;const r=sim(S.n,t,clr,true);if(r.fin<best.fin-1){best=r;cuts=t;imp=true}}}
+ S.cuts=cuts;S.asg={};S.wq=null;draw()}
+$('bal').onclick=balance;
+$('clasg').onclick=()=>{S.asg={};S.wq=null;draw()};
+$('spl').onchange=e=>{
+  const t=e.target;if(t.dataset.u===undefined)return;
+  const u=+t.dataset.u, newC=+t.value;
+  S.asg[u]=newC;
+  if(S.wq){
+    ['D','L'].forEach(k=>{
+      const key=k+':'+u;
+      S.wq.forEach(q=>{const i=q.indexOf(key);if(i>=0)q.splice(i,1)});
+      if(jobMoves(k,u)>0 && S.wq[newC]) S.wq[newC].push(key);
+    });
+  }
+  draw();
+};
+$('twm').onchange=e=>{S.twm=e.target.value;draw()};
+$('seqall').innerHTML='<option value="">—</option>'+SEQ.map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+$('seqall').onchange=e=>{if(!e.target.value)return;S.wq=null;for(let i=0;i<12;i++)crp(i).seq=e.target.value;e.target.value='';draw()};
+$('csv').onclick=()=>{const rows=[['Crane','Order','Bay','Kind','Discharge','Load','Moves','Lifts','Twin','Start','End']],o={};
+ R.blocks.slice().sort((a,b)=>a.c-b.c||a.t0-b.t0).forEach(b=>{o[b.c]=(o[b.c]||0)+1;rows.push(['QC'+(b.c+1),o[b.c],bl(b.h),b.k,b.d,b.l,b.m,b.lf,b.tw,hm(b.t0),hm(b.t1)])});
+ dl('quay-commander-plan.csv',rows.map(r=>r.join(',')).join('\n'),'text/csv')};
+$('savep').onclick=()=>{const ov={};if(S.cont)S.cont.forEach(c=>{if(!c.mv&&(c.ed||c.act||c.seq||c.lock))ov[c.bay+'|'+c.row+'|'+c.tier+'|'+c.id]={act:c.act||'',seq:c.seq||0,lock:c.lock||0,type:c.type,pol:c.pol,pod:c.pod,wt:c.wt,rf:c.rf,dg:c.dg}});
+ dl('port-lab-plan.json',JSON.stringify({v:1,n:S.n,cuts:S.cuts,cr:S.cr,asg:S.asg,wq:S.wq,wqLock:S.wqLock,tol:S.tol,twm:S.twm,port:S.port,polp:S.polp,loads:S.loads,ov,shStart:S.shStart,shLen:S.shLen,clr:$('clr').value}),'application/json')};
+
+$('undo').onclick=()=>restoreSnap(HPOS-1);
+$('redo').onclick=()=>restoreSnap(HPOS+1);
+window.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&!e.target.matches('input,select,textarea')){
+    if(e.key.toLowerCase()==='z'&&!e.shiftKey){e.preventDefault();restoreSnap(HPOS-1);}
+    else if((e.key.toLowerCase()==='y')||(e.key.toLowerCase()==='z'&&e.shiftKey)){e.preventDefault();restoreSnap(HPOS+1);}
+  }
+});
+$('saveall').onclick=()=>{
+  dl('port-lab-full-project.json',JSON.stringify({
+    v:2,full:true,n:S.n,cuts:S.cuts,cr:S.cr,asg:S.asg,wq:S.wq,wqLock:S.wqLock,
+    deckCut:S.deckCut,deckByBay:S.deckByBay,tol:S.tol,twm:S.twm,port:S.port,polp:S.polp,
+    loads:S.loads,shStart:S.shStart,shLen:S.shLen,clr:$('clr').value,
+    info:S.info,cont:S.cont
+  }),'application/json');
+};
+
+$('loadp').onclick=()=>$('planf').click();
+function sanitizeCont(c,i){if(!c||typeof c!=='object')return null;const bay=I(c.bay,1,999,0),row=String(c.row==null?'':c.row).padStart(2,'0'),tier=String(c.tier==null?'':c.tier).padStart(2,'0');
+ if(!bay||!/^\d\d$/.test(row)||!/^\d\d$/.test(tier))return null;
+ return{bay,row,tier,pol:clean(c.pol,10),pod:clean(c.pod,10),type:clean(c.type,6),id:clean(c.id,20),wt:I(c.wt,0,1e6,0),dg:c.dg?1:0,rf:c.rf?1:0,rh:0,mv:c.mv?1:0,act:['D','L','S'].includes(c.act)?c.act:'',seq:I(c.seq,0,9999,0),lock:c.lock?1:0,ed:c.ed?1:0,i}}
+function applyPlan(p){
+ if(!p||typeof p!=='object'||Array.isArray(p))throw new Error('File kế hoạch không hợp lệ');
+ if(p.full&&Array.isArray(p.cont)){if(p.cont.length>60000)throw new Error('Quá nhiều container (>60000)');
+  const cs=p.cont.map(sanitizeCont).filter(Boolean);cs.forEach((c,i)=>c.i=i);S.cont=cs;
+  const pi=p.info&&typeof p.info==='object'?p.info:{};S.info={vessel:clean(pi.vessel),voyage:clean(pi.voyage),port:clean(pi.port,10),next:clean(pi.next,10),etd:clean(pi.etd,20),dup:0,bad:0};
+  H=0;cs.forEach(c=>{H=Math.max(H,unit(c.bay))});HATCH=Math.round(720*Math.min(1,18/Math.max(H,1)))}
+ else if(S.cont&&p.ov&&typeof p.ov==='object'){const idx={};S.cont.forEach(c=>{if(!c.mv)idx[c.bay+'|'+c.row+'|'+c.tier+'|'+c.id]=c});
+  for(const k of Object.keys(p.ov)){const c=idx[k],o=p.ov[k];if(!c||!o||typeof o!=='object')continue;
+   Object.assign(c,{act:['D','L','S'].includes(o.act)?o.act:'',seq:I(o.seq,0,9999,0),lock:o.lock?1:0,type:clean(o.type,6),pol:clean(o.pol,10),pod:clean(o.pod,10),wt:I(o.wt,0,1e6,c.wt),rf:o.rf?1:0,dg:o.dg?1:0,ed:1})}}
+ const n=I(p.n,1,12,S.n),HK=/^[DL]:\d{1,3}$/,own=(o,f)=>o&&typeof o==='object'&&!Array.isArray(o)?Object.keys(o).filter(f):[];
+ let cuts=Array.isArray(p.cuts)?p.cuts.slice(0,11).map(v=>I(v,0,Math.max(H,1),0)).sort((a,b)=>a-b):[];if(cuts.length!==n-1)cuts=null;
+ const cr=[];(Array.isArray(p.cr)?p.cr.slice(0,12):[]).forEach((x,i)=>{x=x&&typeof x==='object'?x:{};cr[i]={cyc:I(x.cyc,30,400,CYC),mode:x.mode==='twin'?'twin':'single',delay:I(x.delay,0,2000,0),seq:SEQ.some(q=>q[0]===x.seq)?x.seq:'fa',dstart:I(x.dstart,0,5000,0),dlen:I(x.dlen,0,2000,0)}});
+ const asg={};own(p.asg,k=>/^\d{1,3}$/.test(k)).forEach(k=>{asg[k]=I(p.asg[k],0,n-1,0)});
+ const wq=Array.isArray(p.wq)?p.wq.slice(0,12).map(q=>Array.isArray(q)?q.slice(0,600).filter(k=>typeof k==='string'&&HK.test(k)):[]):null;
+ const wqLock={};own(p.wqLock,k=>HK.test(k)).forEach(k=>{wqLock[k]=!!p.wqLock[k]});
+ const deckByBay={};own(p.deckByBay,k=>/^\d{1,3}$/.test(k)).forEach(k=>{deckByBay[k]=I(p.deckByBay[k],0,99,80)});
+ const loads={};own(p.loads,k=>/^\d{1,3}\|\d\d\|\d\d$/.test(k)).forEach(k=>{const b=+k.split('|')[0];if(b%2===1&&unit(b)<=H)loads[k]=unit(b)});
+ Object.assign(S,{n,cr,asg,wq,wqLock,deckCut:I(p.deckCut,0,99,80),deckByBay,tol:I(p.tol,0,100,10),twm:p.twm==='s'?'s':'w',port:clean(p.port,10),polp:clean(p.polp,10),loads,shStart:/^\d{1,2}:\d{2}$/.test(p.shStart)?p.shStart:'07:00',shLen:I(p.shLen,1,12,8)});
+ S.cuts=cuts||autoCuts(n);
+ $('n').value=S.n;$('tol').value=S.tol;$('twm').value=S.twm;$('clr').value=p.clr==='2'?'2':'1';if(S.cont){$('port').value=S.port;$('polp').value=S.polp}
+ recalc(true)}
+$('planf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;readFile(f,MAXJSON,null,t=>applyPlan(JSON.parse(t)))};
+
+S.wqLock = S.wqLock || {};
+function wqRender(){
+  const c0=Math.max(0,Math.min(S.wqc||0,R.n-1));S.wqc=c0;
+  $('wqc').innerHTML=R.cr.map((x,i)=>`<option value="${i}" ${i===c0?'selected':''}>QC${i+1} (${R.W[i].length} job)</option>`).join('');
+  let h='<tr><th>#</th><th>Khóa</th><th>Loại</th><th>Bay</th><th>Lượt</th><th>Bắt đầu–kết thúc</th><th>Thao tác</th><th>Chuyển sang</th></tr>';
+  R.W[c0].forEach((key,i)=>{
+    const[k,hs]=key.split(':'),hh=+hs,b=R.blocks.find(x=>x.c===c0&&x.h===hh&&(x.k===k||x.k==='DL'));
+    const locked=!!S.wqLock[key];
+    const hasWarn=!isDisK(k)&&R.warn.includes(hh);
+    const canSplit=(k==='D'||k==='L')&&S.cont&&((k==='D'?((S.DDK||[])[hh]>0&&(S.DHD||[])[hh]>0):((S.LDK||[])[hh]>0&&(S.LHD||[])[hh]>0)));
+    h+=`<tr class="wq-row" draggable="${!locked}" data-i="${i}" data-k="${key}" style="${hasWarn?'background:rgba(229,72,77,.12)':''}">
+      <td>${i+1}</td>
+      <td><button class="btn-sm" data-q="lk" data-k="${key}" title="Khóa job này khi Auto sequence">${locked?'🔒':'🔓'}</button></td>
+      <td style="color:${isDisK(k)?'#e08a14':'#2fa866'}">${jobLbl(k)}${hasWarn?' ⚠':''}</td>
+      <td>${bp(hh)}</td>
+      <td>${jobMoves(k,hh)}</td>
+      <td>${b?hm(b.t0)+'–'+hm(b.t1):'-'}</td>
+      <td>
+        <button class="btn-sm" data-q="up" data-i="${i}" ${locked?'disabled':''}>▲</button>
+        <button class="btn-sm" data-q="dn" data-i="${i}" ${locked?'disabled':''}>▼</button>
+        ${canSplit?`<button class="btn-sm" data-q="sp" data-i="${i}" data-k="${key}" title="Tách thành On-deck và Below-deck">✂ Deck/Hold</button>`:''}
+      </td>
+      <td><select data-q="mv" data-i="${i}" ${locked?'disabled':''}>${R.cr.map((_,j)=>`<option value="${j}" ${j===c0?'selected':''}>QC${j+1}</option>`).join('')}</select></td>
+    </tr>`;
+  });
+  $('wqt').innerHTML=h;
+  bindWqDrag(c0);
+}
+function bindWqDrag(c0){
+  let dragIdx=null;
+  $('wqt').querySelectorAll('tr.wq-row').forEach(tr=>{
+    tr.ondragstart=e=>{dragIdx=+tr.dataset.i;tr.classList.add('wq-dragging');e.dataTransfer.effectAllowed='move';};
+    tr.ondragend=()=>{tr.classList.remove('wq-dragging');$('wqt').querySelectorAll('.wq-over').forEach(x=>x.classList.remove('wq-over'));};
+    tr.ondragover=e=>{e.preventDefault();if(dragIdx!==null&&+tr.dataset.i!==dragIdx)tr.classList.add('wq-over');};
+    tr.ondragleave=()=>tr.classList.remove('wq-over');
+    tr.ondrop=e=>{
+      e.preventDefault();tr.classList.remove('wq-over');
+      const toIdx=+tr.dataset.i;
+      if(dragIdx===null||dragIdx===toIdx)return;
+      wqE();const q=S.wq[c0];
+      const[item]=q.splice(dragIdx,1);
+      q.splice(toIdx,0,item);
+      dragIdx=null;draw();snap();
+    };
+  });
+}
+function wqE(){if(!S.wq)S.wq=R.W.map(q=>[...q])}
+$('wqc').onchange=e=>{S.wqc=+e.target.value;wqRender()};
+$('wqt').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.q==='lk'){
+    const key=b.dataset.k;
+    S.wqLock[key]=!S.wqLock[key];
+    wqRender();snap();return;
+  }
+  if(b.dataset.q==='sp'){
+    const i=+b.dataset.i,c=S.wqc||0,[k,hs]=b.dataset.k.split(':');
+    wqE();
+    const parts=k==='D'?['D_DK:'+hs,'D_HD:'+hs]:['L_DK:'+hs,'L_HD:'+hs];
+    S.wq[c].splice(i,1,...parts);
+    draw();snap();return;
+  }
+  const i=+b.dataset.i,c=S.wqc||0;wqE();const q=S.wq[c],j=b.dataset.q==='up'?i-1:i+1;
+  if(j<0||j>=q.length)return;[q[i],q[j]]=[q[j],q[i]];draw();
+};
+$('wqt').onchange=e=>{const t=e.target;if(t.dataset.q!=='mv')return;wqE();const c=S.wqc||0,key=S.wq[c].splice(+t.dataset.i,1)[0];S.wq[+t.value].push(key);draw()};
+$('wqauto').onclick=()=>{
+  if(!S.wq){draw();return;}
+  const lockedPos={};
+  S.wq.forEach((q,c)=>q.forEach((key,idx)=>{if(S.wqLock[key])lockedPos[key]={c,idx}}));
+  S.wq=null;
+  const fresh=sim(S.n,S.cuts,+$('clr').value,true).W;
+  const newW=fresh.map(q=>q.filter(key=>!lockedPos[key]));
+  Object.entries(lockedPos).forEach(([key,{c,idx}])=>{
+    if(newW[c]) newW[c].splice(Math.min(idx,newW[c].length),0,key);
+  });
+  S.wq=newW;
+  draw();
+};
+$('wqrev').onclick=()=>{wqE();S.wq[S.wqc||0].reverse();draw()};
+$('wqreseq').onclick=()=>{if(!S.cont)return;for(let u=1;u<=H;u++)['D','L'].forEach(a=>{const L=S.cont.filter(c=>unit(c.bay)===u&&act(c)===a);L.sort((x,y)=>(a==='D'?y.tier-x.tier:x.tier-y.tier)||rk(x.row)-rk(y.row));L.forEach((c,i)=>{c.seq=i+1})});recalc(true)};
+function wbal(L){let T=0,P=0,St=0,M=0,mx=1;L.forEach(c=>{const w=c.wt,r=+c.row;T+=w;M+=w*c.bay;mx=Math.max(mx,c.bay);if(r%2===0&&r>0)P+=w;else if(r%2===1)St+=w});return{T,P,St,lcg:T?M/T:0,mx}}
+function extras(){
+ $('warnl').innerHTML=(R.warn.length?R.warn.map(h=>`<div class="bad">Bay ${bl(h)}: lệnh xếp chạy trước khi dỡ xong (xung đột tại ${(S.depDetail&&S.depDetail[h]?S.depDetail[h].slice(0,5).join(', '):'các ô cũ')}). Hãy sắp lại work queue.</div>`).join(''):'<span class="ok">Thứ tự dỡ/xếp hợp lệ.</span>')+((S.conf||[]).length?`<div class="bad">${S.conf.length} lệnh xếp trùng ô với container ở lại tàu (ví dụ ${esc(S.conf[0].id)||S.conf[0].bay+'-'+S.conf[0].row+'-'+S.conf[0].tier}). Sửa vị trí hoặc đổi hành động của container đó.</div>`:'');
+ if(!S.cont){$('shipb').textContent='Nạp BAPLIE để xem.';return}
+ const a=wbal(S.cont.filter(c=>!c.mv)),b=wbal(S.cont.filter(c=>act(c)!=='D')),mid=(Math.max(a.mx,b.mx)+1)/2,
+ f=o=>`${(o.T/1000).toFixed(0)} t · mạn trái ${(o.P/1000).toFixed(0)} t / mạn phải ${(o.St/1000).toFixed(0)} t (lệch ${o.T?((o.P-o.St)/o.T*100).toFixed(1):0}%) · trọng tâm dọc ở bay ${o.lcg.toFixed(0)} (giữa tàu ≈ ${mid.toFixed(0)})`;
+ $('shipb').innerHTML=`Hiện tại: ${f(a)}<br>Sau kế hoạch: ${f(b)}<br><i>Chỉ là chỉ báo phân bổ trọng lượng, không thay cho tính toán ổn định thật.</i>`}
+function loadMovins(res){if(!S.cont){$('bmsg').textContent='Nạp BAPLIE (arrival) trước khi nạp MOVINS / SI.';return}
+ if(!res.cs.length){$('bmsg').textContent='MOVINS không có container nào (cần các đoạn LOC+147).';return}
+ S.sel=-1;S.cont=S.cont.filter(c=>!c.mv);res.cs.forEach(c=>{c.mv=1;c.act='';S.cont.push(c)});S.cont.forEach((c,i)=>{c.i=i;H=Math.max(H,unit(c.bay))});
+ S.polp='';$('polp').value='';S.wq=null;S.asg={};
+ $('bmsg').textContent=`Đã nạp MOVINS / SI: ${res.cs.length} container sẽ xếp. Mỗi container hiện ở ô xếp của nó trên bay view (viền xanh lá ở dưới nếu ô đó đang có container phải dỡ).`;recalc()}
+function movinsSample(){if(!S.cont||!S.port)return'';const r=rng(11),L=[];let k=0;
+ S.cont.forEach(c=>{if(!c.mv&&act(c)==='D'&&r()<.8)L.push(`LOC+147+${String(c.bay).padStart(3,'0')}${c.row}${c.tier}::5`,`MEA+VGM++KGM:${Math.round(9000+r()*15000)}`,`LOC+9+${S.info.port||'VNVUT'}:139:6`,`LOC+11+${['USLGB','CNSHA','SGSIN'][Math.floor(r()*3)]}:139:6`,`EQD+CN+MOVX${String(1000000+k++)}+${esc(c.type)}:102:5++5+5`)});
+ return L.join("'\n")+"'"}
+$('movf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;readFile(f,MAXEDI,'latin1',t=>loadMovins(parseBaplie(t)))};
+$('msmp').onclick=()=>{if(!S.cont){$('bmsg').textContent='Nạp BAPLIE trước.';return}if(!S.port){$('bmsg').textContent='Chọn "Cảng dỡ (POD)" trước để MOVINS mẫu xếp vào các ô vừa dỡ.';return}loadMovins(parseBaplie(movinsSample()))};
+loadSample();$('n').value=4;draw();renderBaplie();snap();
+
+const REG_URL = "https://script.google.com/macros/s/AKfycbyL2Fi9nzN_zU_exUgp9nGqUcruUkcynHAGIikiZdk4_BjlBw5U0uRhAzP4fafOQsIdJw/exec";
+const REG_KEY = "portlab_registered_v1";
+function openReg(force){
+  const saved = store.get(REG_KEY);
+  if(!force && saved) return;
+  $('regmsg').textContent = '';
+  $('regmodal').classList.remove('hide');
+}
+function closeReg(){ $('regmodal').classList.add('hide'); }
+$('regopen').onclick = e => { e.preventDefault(); openReg(true); };
+$('regskip').onclick = () => { store.set(REG_KEY, 'skipped'); closeReg(); };
+$('regform').onsubmit = async e => {
+  e.preventDefault();
+  const btn = $('regsub'), msg = $('regmsg');
+  const payload = {
+    email: $('reg_email').value.trim().slice(0,120),
+    name: $('reg_name').value.trim().slice(0,80),
+    role: $('reg_role').value.trim().slice(0,80),
+    software: $('reg_sw').value,
+    purpose: $('reg_purpose').value.trim().slice(0,200),
+    feedback: $('reg_fb').value.trim().slice(0,1500)
+  };
+  if(!payload.email){ msg.className='reg-msg bad'; msg.textContent='Vui lòng nhập email.'; return; }
+  btn.disabled = true; msg.className='reg-msg lbl'; msg.textContent='Đang gửi thông tin...';
+  try {
+    await fetch(REG_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    store.set(REG_KEY, 'sent');
+    msg.className='reg-msg ok';
+    msg.textContent='Đã gửi yêu cầu (trình duyệt không xác nhận được phản hồi từ máy chủ). Cảm ơn bạn!';
+    setTimeout(closeReg, 1100);
+  } catch(err) {
+    msg.className='reg-msg bad';
+    msg.textContent='Chưa gửi được. Bạn có thể bấm "Bỏ qua" để dùng trước.';
+  } finally {
+    btn.disabled = false;
+  }
+};
+// Tự động hiện hộp thoại mời đăng ký 1 lần khi mở trang lần đầu
+setTimeout(() => openReg(false), 700);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeReg()});
+
+</script>
+</body>
+</html>
